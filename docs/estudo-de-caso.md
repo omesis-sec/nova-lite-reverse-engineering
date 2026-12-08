@@ -60,6 +60,25 @@ formas da instrução de retorno.
 As principais correções estão [em uma lista](../ghidra/README.md#what-the-module-fixes-change) (em inglês). Com elas e com os scripts de
 análise, os dois firmwares foram decompilados por inteiro, sem falhas.
 
+## O pedaço que não estava nos arquivos
+
+Ainda faltava uma parte. O chip sai de fábrica com um programa gravado dentro dele, a ROM, que nenhuma atualização traz. O firmware chama
+funções da ROM o tempo todo, mas nos arquivos só aparecem os endereços delas.
+
+Esses chips têm um modo de atualização que aceita comandos pela USB, e a comunidade já tinha
+[documentado](https://github.com/kagaimiq/jl-uboot-tool) boa parte deles. Um dos comandos lê a memória. Quando foi apontado para a ROM do
+dongle, o chip travou.
+
+Na memória comum, o mesmo comando funcionava. A saída foi levar a ROM até lá, com um programa de 26 bytes que copiava um trecho de cada vez
+para onde o comando conseguia ler. Nove minutos depois da primeira falha, os 28 KB estavam no PC. O programa ficava só na memória
+temporária, que se apaga quando o dongle é desconectado.
+
+A confirmação veio do programa de inicialização do dongle, que nunca tinha sido aberto por inteiro. Ele é compactado com a ROM como
+referência e, sem ela, faltavam 1.668 dos seus 6.156 bytes. Com ela, não faltou nenhum.
+
+No controle, foi preciso um passo a mais. Como ele tem bateria, desconectar o cabo não o tira do modo de atualização, e um segundo programa
+teve que reiniciá-lo no final.
+
 ## Dar nome a 4.025 funções
 
 O código decompilado vem sem nomes. A função que calcula a porcentagem da bateria, por exemplo, aparece como `FUN_01e39458`, e havia 4.025

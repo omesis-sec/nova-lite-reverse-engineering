@@ -60,6 +60,25 @@ one form of the return instruction.
 The main fixes are [in a list](../ghidra/README.md#what-the-module-fixes-change). With them and the analysis scripts, both firmwares
 decompiled completely, with no failures.
 
+## The part that was not in the files
+
+One part was still missing. The chip leaves the factory with a program stored inside it, the ROM, which no update includes. The firmware
+calls functions in the ROM all the time, but the files only show their addresses.
+
+These chips have an update mode that accepts commands over USB, and the community had already
+[documented](https://github.com/kagaimiq/jl-uboot-tool) many of them. One of the commands reads memory. When it was pointed at the dongle's
+ROM, the chip froze.
+
+On ordinary memory, the same command worked. The way out was to bring the ROM there, with a 26-byte program that copied one block at a time
+to a place the command could read. Nine minutes after the first failure, all 28 KB were on the PC. The program only ever lived in temporary
+memory, which is erased when the dongle is unplugged.
+
+Confirmation came from the dongle's startup program, which had never been fully unpacked. It is compressed using the ROM as a reference, and
+without it 1,668 of its 6,156 bytes were missing. With it, none were.
+
+The controller took one more step. Because it has a battery, unplugging the cable does not take it out of update mode, so a second program
+had to restart it at the end.
+
 ## Naming 4,025 functions
 
 Decompiled code comes without names. The function that calculates the battery percentage, for example, shows up as `FUN_01e39458`, and

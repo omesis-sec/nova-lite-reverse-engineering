@@ -20,6 +20,7 @@ This project builds on the work of others:
 - JieLi documentation and tools by kagaimiq
   https://kagaimiq.github.io/jielie/
   https://github.com/kagaimiq/jl-misctools
+  https://github.com/kagaimiq/jl-uboot-tool, and its fork https://github.com/Betonchero/jl-uboot-tool
 
 - Ghidra (Apache-2.0)
   https://github.com/NationalSecurityAgency/ghidra
