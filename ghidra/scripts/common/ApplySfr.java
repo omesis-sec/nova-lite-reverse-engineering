@@ -1,6 +1,6 @@
 // @category NovaLite
 // -postScript ApplySfr.java <sfr_chip_structs.csv> <sfr_chip_instances.csv> <report.csv>
-// Applies the peripheral register map of the JieLi SDK header (bd19.h / br23.h, parsed by parse_sfr.py):
+// Applies the peripheral register map of the JieLi SDK header (bd19.h / br23.h):
 // one structure type per JL_*_TypeDef (category /SDK_SFR, every register a 4-byte unsigned int unless the header
 // says otherwise) and, at each instance base, the instance label plus the structure as data, so the decompiler
 // prints JL_TIMER1.CON instead of DAT_001e0500. An instance whose range overlaps one already applied, or that

@@ -6,7 +6,7 @@
 | `module-patch/` | One patch for the JieLi processor module |
 | `scripts/common/` | Scripts for both firmwares |
 | `scripts/dongle/`, `scripts/controller/` | Scripts for one firmware |
-| `config/` | Memory map, known labels and hand-checked corrections for each firmware |
+| `config/` | Memory map, chip registers, known labels and hand-checked corrections for each firmware |
 
 ## What the module fixes change
 
@@ -25,7 +25,7 @@ Two kinds of decompiler output show that it is misreading the processor. The fix
 | Register fragments (`CONCAT`) | 1,794 → 312 | 563 → 202 |
 | Values from an unknown source (`extraout_`) | 1,210 → 38 | 488 → 17 |
 
-These numbers are from the full project, which also had the boot ROMs and types from the JieLi SDK.
+These numbers are from the full project, which also had the boot ROMs and more types from the JieLi SDK.
 
 ## Requirements
 
@@ -71,9 +71,11 @@ The functions that exist only in the boot ROMs (120 and 371) are not counted, be
 1. **Sets up the memory:** `SetupDongle` or `SetupCtrl`, before the analysis.
 2. **Finds the code:** `SeedCode` or `SeedCtrl`.
 3. **Repairs the flow:** jump tables, lost references, split functions and data decoded as code.
-4. **Applies the names:** `ApplySymbols`, with the tables in [`symbols/`](../symbols).
+4. **Applies the names:** `ApplySfr` for the chip registers, so that `DAT_001e0500` becomes `JL_TIMER1.CON`, and `ApplySymbols` for
+   everything else, with the tables in [`symbols/`](../symbols).
 5. **Repairs parameters and results:** `ApplySignatures`, `ApplyCallFacts`, `FixParams`, `FixReturns` and `FormatCalls`.
 6. **Exports:** `ExportDecomp` or `ExportDecompCtrl`.
 
 Most of step 3 and all of the rest run on the saved project, without Ghidra's automatic analysis, which can undo some repairs. The exact
-order is in [`run.py`](run.py). The remaining `Apply*` scripts read tables that are not published here, such as types taken from the JieLi SDK.
+order is in [`run.py`](run.py). The remaining `Apply*` scripts read tables that are not published here, such as more types from the JieLi
+SDK.

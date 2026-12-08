@@ -14,7 +14,8 @@ This project builds on the work of others:
 
 - JieLi AC63 Bluetooth SDK (Apache-2.0)
   https://github.com/Jieli-Tech/fw-AC63_BT_SDK
-  Source of part of the function and parameter names in symbols/.
+  Source of part of the function and parameter names in symbols/, and of the chip registers in
+  ghidra/config/*/registers_*.csv, converted from bd19.h and br23.h.
 
 - JieLi documentation and tools by kagaimiq
   https://kagaimiq.github.io/jielie/

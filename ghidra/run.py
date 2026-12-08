@@ -65,6 +65,7 @@ def steps(fw, cfg, out):
           ["CreateCodeEntries", cfg / "code_entries.csv", rep("code_entries")],
           *repair,
           ["PreferNativeSwitch", rep("switch_native"), "60"],
+          ["ApplySfr", cfg / "registers_structs.csv", cfg / "registers_instances.csv", rep("registers")],
           # The names come first because the next scripts look functions up by name, and again after FixParams,
           # which rebuilds the parameter lists.
           names,
