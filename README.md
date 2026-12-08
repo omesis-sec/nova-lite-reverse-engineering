@@ -1,0 +1,50 @@
+# GameSir Nova Lite: reverse engineering a wireless gamepad
+
+[Versão em português](README.pt-BR.md)
+
+I wanted to see my gamepad's battery level on the PC. The controller knew it, but the USB dongle was not passing it along. A small
+firmware patch fixed that in one evening.
+
+After that, the project was no longer just about the battery. Over the next four days, the firmware of both devices was fully
+decompiled, despite how little public documentation there is on the processors.
+
+```mermaid
+flowchart LR
+    C["Controller<br/>knows its battery level"] <-->|"Bluetooth LE"| D["USB dongle<br/>did not pass the question on"]
+    D <-->|"USB: buttons and sticks"| P["PC"]
+    D <-->|"USB: vendor commands"| P
+```
+
+**[Read the case study](docs/case-study.md)**
+
+## Results
+
+| | Controller | Dongle |
+|---|---:|---:|
+| Chip | JieLi AC695X (pi32v2) | JieLi AC632N (q32s) |
+| Functions decompiled | 2,551 | 1,474 |
+| Decompiler failures | 0 | 0 |
+| Functions with a name | 100% | 100% |
+| Parameters with a name | 93% | 86% |
+
+**Tools:** Ghidra, Java, Python and Claude Code.
+
+## What is here
+
+| Folder | Contents |
+|---|---|
+| [`docs/`](docs) | The [case study](docs/case-study.md) and the [vendor protocol](docs/protocol.md) |
+| [`ghidra/`](ghidra) | Fixes for the JieLi processor module, and the analysis scripts |
+| [`symbols/`](symbols) | Names for functions, parameters and data, by address |
+
+This repository contains no firmware and no decompiled code. To use the names, you need your own copy of the firmware (dongle V16,
+controller V70). The names are interpretations, made without the source code. They help you read the firmware, not rebuild it.
+
+## Credits
+
+This work stands on the JieLi research of [kagaimiq](https://github.com/kagaimiq) (Andrey Grigoryev), Damien Cauquil at
+[Quarkslab](https://github.com/quarkslab/ghidra-jieli), [aleph-void](https://github.com/aleph-void/AV-Ghidra-SLEIGH-JieLi-PI32) and
+[Julius Vitkauskas](https://github.com/jvitkauskas/pi32v2-isa). Details are in [NOTICE](NOTICE).
+
+Licensed under [Apache 2.0](LICENSE). This is an independent project, not affiliated with GameSir or JieLi. Changing the
+firmware of a device can break it.

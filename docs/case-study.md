@@ -1,0 +1,94 @@
+# The gamepad that would not show its battery
+
+[Versão em português](estudo-de-caso.md)
+
+The GameSir Nova Lite connects to the PC through a USB dongle, and in that mode Windows does not know how much battery is left. It sees a
+wired controller that is always full.
+
+The controller measures its own battery. The information was getting lost somewhere between it and the PC, inside the firmware of two
+devices with no public documentation.
+
+GameSir publishes updates for both. The files are encrypted, but the community had already studied the cipher used by JieLi, the chip
+maker, and the key could be recovered from the files themselves. To avoid mistaking garbage for code, it was enough to check the program's
+checksums, and they all matched.
+
+## One evening, two patches
+
+On the evening of December 3, 2026, the firmware had been decrypted but was far from readable. The text inside it and a simple
+disassembler, written that same evening, were enough to find the cause.
+
+The controller and the dongle exchange [short messages](protocol.md), each with a command number. `0x04` asks for the battery level, and
+the controller knows how to answer. But the dongle never asks. And when the PC asks, the dongle replies on its own that it does not know
+the command, without checking with the controller.
+
+The fix looked simple. The dongle only had to pass the question one way and the answer the other. Before anything was flashed, I set one
+condition: there had to be a way back. So the patch leaves alone the part of the dongle that receives updates. If something went wrong,
+GameSir's original file could be flashed again.
+
+The new code replaced a block that the program never runs. It took 22 changed bytes, flashed with GameSir's own updater, which has its
+buttons in Chinese. The dongle worked again and the controller connected, but the battery level did not show up.
+
+Vibration gave a clue. It also goes from the dongle to the controller, and it still worked, so the controller was receiving messages. A
+diagnostic version confirmed that the battery request was leaving the dongle. What remained was the way back.
+
+The dongle talks to the PC over more than one channel. One carries the buttons and sticks, another carries the vendor's commands, and a
+variable says which to use. It still held the value left by the buttons, so the battery reply was going out on the wrong channel.
+
+The second patch picks the right channel before replying. With it came the first reading:
+
+```text
+A5 06 04 3B 00 EA
+```
+
+`3B` is hexadecimal for 59. The controller was at 59%, and the PC finally knew it, less than two hours after the search began. Buttons,
+vibration and reconnection kept working as before.
+
+## No longer just about the battery
+
+Fixing the battery meant reading only a small part of the firmware. The next day, work started on the rest.
+
+[Ghidra](https://github.com/NationalSecurityAgency/ghidra) turns machine code into something close to C, as long as it knows the
+processor. For JieLi chips, it depends on a [community module](https://github.com/aleph-void/AV-Ghidra-SLEIGH-JieLi-PI32). With that
+module, it found 185 functions in the dongle, far fewer than there should be.
+
+The chip uses only 25 bits of a call address and drops the rest. The module did not, so calls to functions in the chip's internal memory
+ended up at addresses that do not exist. With that line corrected, Ghidra found 826 functions.
+
+In the controller, the problem was different. Some functions did not end and ran into the next one, because the module did not recognize
+one form of the return instruction.
+
+The main fixes are [in a list](../ghidra/README.md#what-the-module-fixes-change). With them and the analysis scripts, both firmwares
+decompiled completely, with no failures.
+
+## Naming 4,025 functions
+
+Decompiled code comes without names. The function that calculates the battery percentage, for example, shows up as `FUN_01e39458`, and
+there were 4,025 functions to identify.
+
+Some were recognized by the log messages left in the firmware. Many others came from JieLi's public SDK. Comparing text and calls showed
+which parts were the chip maker's libraries. The rest came from reading the code, function by function, with help from AI.
+
+A wrong name does more harm than no name, because it misleads the next reader. So every proposal carried its evidence and a confidence
+level, a script rejected the ones that did not match the code, and the weakest were left out. The scripts needed checking too. One of them
+was deleting parameters without warning, which only showed up when the functions were compared before and after.
+
+## What was hidden
+
+Reading the code also revealed a few things about the device. They have not been measured in practice yet.
+
+For players, the one that matters most is speed. Through the dongle, the controller sends its state 125 times per second, against a
+thousand over the cable.
+
+There is also no motion sensor, although the protocol sets aside space for an accelerometer and a gyroscope. Those fields always carry the
+same values, as if the controller were lying still on a table.
+
+And there is a dormant PlayStation 4 mode. The controller can introduce itself as a Sony controller, but no button combination turns that
+on.
+
+## Conclusion
+
+The battery came down to a few dozen bytes. Everything else came from wanting to understand what was around them.
+
+The level now shows in an icon next to the Windows clock. The program behind it is still for personal use, and the next step is to turn it
+into a tool that other people can install. The Ghidra fixes are already here and may save some work for anyone who opens up another device
+with a JieLi chip.
