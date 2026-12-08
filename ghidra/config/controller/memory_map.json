@@ -1,0 +1,72 @@
+{
+ "base": "0x01E00120",
+ "appbin_size": 361160,
+ "appbin_sha256": "751e5e56e5fdc934f73ff9797b9ea4d983feb66c7d8cd6edec88015a6309db43",
+ "blocks": [
+  {
+   "name": "ram_code_and_data",
+   "start": "0x00000000",
+   "size": "0x00004AB4",
+   "perm": "rwx",
+   "init_from_appbin_offset": "0x000537EC"
+  },
+  {
+   "name": "ram_stack_reserved",
+   "start": "0x00004AB4",
+   "size": "0x0000082C",
+   "perm": "rw",
+   "init_from_appbin_offset": null
+  },
+  {
+   "name": "boot_arguments",
+   "start": "0x000052E0",
+   "size": "0x00000040",
+   "perm": "rw",
+   "init_from_appbin_offset": null
+  },
+  {
+   "name": "ram_bss",
+   "start": "0x00005320",
+   "size": "0x000055E8",
+   "perm": "rw",
+   "init_from_appbin_offset": null,
+   "zero_fill": true
+  },
+  {
+   "name": "rom_api_candidate",
+   "start": "0x00112000",
+   "size": "0x00001000",
+   "perm": "rx",
+   "init_from_appbin_offset": null
+  },
+  {
+   "name": "sfr_and_aux_candidates",
+   "start": "0x001C0000",
+   "size": "0x00030400",
+   "perm": "rw",
+   "init_from_appbin_offset": null,
+   "volatile": true
+  },
+  {
+   "name": "flash_text_and_rodata",
+   "start": "0x01E00120",
+   "size": "0x000537EC",
+   "perm": "rx",
+   "init_from_appbin_offset": "0x00000000"
+  },
+  {
+   "name": "flash_ram_load",
+   "start": "0x01E5390C",
+   "size": "0x00004AB4",
+   "perm": "r",
+   "init_from_appbin_offset": "0x000537EC"
+  },
+  {
+   "name": "flash_trailer",
+   "start": "0x01E583C0",
+   "size": "0x00000028",
+   "perm": "r",
+   "init_from_appbin_offset": "0x000582A0"
+  }
+ ]
+}

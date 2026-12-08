@@ -1,0 +1,23 @@
+[
+{"addr": "0x01E00120", "name": "ctrl_entry", "kind": "function"},
+{"addr": "0x01E24DAA", "name": "preserve_boot_arguments", "kind": "function"},
+{"addr": "0x01E00148", "name": "boot_copy_empty_aux_loop", "kind": "label"},
+{"addr": "0x01E00166", "name": "boot_zero_bss_loop", "kind": "label"},
+{"addr": "0x01E0017C", "name": "boot_zero_empty_aux_loop", "kind": "label"},
+{"addr": "0x01E00196", "name": "boot_copy_ram_code_data_loop", "kind": "label"},
+{"addr": "0x01E24DD4", "name": "ctrl_runtime_start", "kind": "function"},
+{"addr": "0x000052D0", "name": "initial_stack_top", "kind": "data"},
+{"addr": "0x000052E0", "name": "boot_arguments", "kind": "data"},
+{"addr": "0x000016F0", "name": "ram_irq_disable_candidate", "kind": "function"},
+{"addr": "0x0000170C", "name": "ram_irq_restore_candidate", "kind": "function"},
+{"addr": "0x01E22B7A", "name": "ctrl_log_printf", "kind": "function"},
+{"addr": "0x01E22788", "name": "ctrl_vformat_candidate", "kind": "function"},
+{"addr": "0x01E22C62", "name": "ctrl_log_puts_candidate", "kind": "function"},
+{"addr": "0x001127A8", "name": "memcpy", "kind": "external_function"},
+{"addr": "0x001127B0", "name": "memcmp", "kind": "external_function"},
+{"addr": "0x001127B4", "name": "memset", "kind": "external_function"},
+{"addr": "0x001127B8", "name": "strcmp", "kind": "external_function"},
+{"addr": "0x001127BC", "name": "strcpy", "kind": "external_function"},
+{"addr": "0x001127C0", "name": "strlen", "kind": "external_function"},
+{"addr": "0x001127C4", "name": "strncmp", "kind": "external_function"}
+]

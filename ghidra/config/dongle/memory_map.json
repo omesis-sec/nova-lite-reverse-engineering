@@ -1,0 +1,143 @@
+{
+ "base": "0x01E00120",
+ "appbin_size": 159480,
+ "appbin_sha256": "de43321921436f6df13a5e1fff52a0e24058ede819a47e83b8e656f8e7051a3e",
+ "blocks": [
+  {
+   "name": "boot_args",
+   "start": "0x00000800",
+   "size": "0x00000040",
+   "perm": "rw",
+   "init_from_appbin_offset": null
+  },
+  {
+   "name": "ram_data",
+   "start": "0x00000840",
+   "size": "0x00000840",
+   "perm": "rw",
+   "init_from_appbin_offset": "0x000249D8"
+  },
+  {
+   "name": "ram_stack_reserved",
+   "start": "0x00001080",
+   "size": "0x00000820",
+   "perm": "rw",
+   "init_from_appbin_offset": null
+  },
+  {
+   "name": "ram_bss",
+   "start": "0x000018A0",
+   "size": "0x000035A8",
+   "perm": "rw",
+   "init_from_appbin_offset": null,
+   "zero_fill": true
+  },
+  {
+   "name": "ram_gap_4e48",
+   "start": "0x00004E48",
+   "size": "0x00000018",
+   "perm": "rw",
+   "init_from_appbin_offset": null
+  },
+  {
+   "name": "ram_code",
+   "start": "0x00004E60",
+   "size": "0x00001CC8",
+   "perm": "rwx",
+   "init_from_appbin_offset": "0x00025218"
+  },
+  {
+   "name": "ram_gap_6b28",
+   "start": "0x00006B28",
+   "size": "0x00000018",
+   "perm": "rw",
+   "init_from_appbin_offset": null
+  },
+  {
+   "name": "ram_bss_high",
+   "start": "0x00006B40",
+   "size": "0x00004FC0",
+   "perm": "rw",
+   "init_from_appbin_offset": null,
+   "zero_fill": true
+  },
+  {
+   "name": "low_aux_vectors",
+   "start": "0x0000FB00",
+   "size": "0x00000500",
+   "perm": "rw",
+   "init_from_appbin_offset": null
+  },
+  {
+   "name": "rom_api_candidate",
+   "start": "0x00106000",
+   "size": "0x00001000",
+   "perm": "rx",
+   "init_from_appbin_offset": null
+  },
+  {
+   "name": "sfr_and_aux_candidates",
+   "start": "0x001A0000",
+   "size": "0x00052300",
+   "perm": "rw",
+   "init_from_appbin_offset": null,
+   "volatile": true
+  },
+  {
+   "name": "flash_text",
+   "start": "0x01E00120",
+   "size": "0x000155CC",
+   "perm": "rx",
+   "init_from_appbin_offset": "0x00000000"
+  },
+  {
+   "name": "flash_rodata",
+   "start": "0x01E156EC",
+   "size": "0x00004C8C",
+   "perm": "r",
+   "init_from_appbin_offset": "0x000155CC"
+  },
+  {
+   "name": "flash_text_secondary",
+   "start": "0x01E1A378",
+   "size": "0x000088B0",
+   "perm": "rx",
+   "init_from_appbin_offset": "0x0001A258"
+  },
+  {
+   "name": "flash_update_tables",
+   "start": "0x01E22C28",
+   "size": "0x0000016E",
+   "perm": "r",
+   "init_from_appbin_offset": "0x00022B08"
+  },
+  {
+   "name": "flash_text_update_clock",
+   "start": "0x01E22D96",
+   "size": "0x00001D62",
+   "perm": "rx",
+   "init_from_appbin_offset": "0x00022C76"
+  },
+  {
+   "name": "flash_data_load",
+   "start": "0x01E24AF8",
+   "size": "0x00000840",
+   "perm": "r",
+   "init_from_appbin_offset": "0x000249D8"
+  },
+  {
+   "name": "flash_ram_code_load",
+   "start": "0x01E25338",
+   "size": "0x00001CC8",
+   "perm": "r",
+   "init_from_appbin_offset": "0x00025218"
+  },
+  {
+   "name": "flash_trailer",
+   "start": "0x01E27000",
+   "size": "0x00000018",
+   "perm": "r",
+   "init_from_appbin_offset": "0x00026EE0"
+  }
+ ]
+}

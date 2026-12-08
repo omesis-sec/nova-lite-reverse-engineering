@@ -1,0 +1,4 @@
+addr,name,return_type,convention,evidence
+0x00006794,busy_wait_iterations,void,__keepr1,
+0x00104466,ecc_clear_words,void,__keepr1,
+0x01e12172,lbuf_get_block_capacity,uint,__keepr1,
