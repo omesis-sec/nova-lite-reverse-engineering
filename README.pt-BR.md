@@ -33,7 +33,7 @@ flowchart LR
 
 | Pasta | Conteúdo |
 |---|---|
-| [`docs/`](docs) | O [estudo de caso](docs/estudo-de-caso.md) e o [protocolo do fabricante](docs/protocol.md) (em inglês) |
+| [`docs/`](docs) | O [estudo de caso](docs/estudo-de-caso.md), o [mapa do firmware](docs/mapa-do-firmware.md) e o [protocolo do fabricante](docs/protocol.md) (em inglês) |
 | [`ghidra/`](ghidra) | Correções do módulo JieLi e os scripts de análise |
 | [`symbols/`](symbols) | Nomes de funções, parâmetros e dados, por endereço |
 

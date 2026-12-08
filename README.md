@@ -33,7 +33,7 @@ flowchart LR
 
 | Folder | Contents |
 |---|---|
-| [`docs/`](docs) | The [case study](docs/case-study.md) and the [vendor protocol](docs/protocol.md) |
+| [`docs/`](docs) | The [case study](docs/case-study.md), the [firmware map](docs/firmware-map.md) and the [vendor protocol](docs/protocol.md) |
 | [`ghidra/`](ghidra) | Fixes for the JieLi processor module, and the analysis scripts |
 | [`symbols/`](symbols) | Names for functions, parameters and data, by address |
 
