@@ -128,13 +128,12 @@ thousand over the cable.
 There is also no motion sensor, although the protocol sets aside space for an accelerometer and a gyroscope. Those fields always carry the
 same values, as if the controller were lying still on a table.
 
-And there is a dormant PlayStation 4 mode. The controller can introduce itself as a Sony controller, but no button combination turns that
-on.
+And the Bluetooth mode is a disguise. With HOME + B, the controller introduces itself to the PC as a Sony PlayStation 4 controller. This
+one was confirmed in practice.
 
 ## Conclusion
 
 The battery came down to a few dozen bytes. Everything else came from wanting to understand what was around them.
 
-The level now shows in an icon next to the Windows clock. The program behind it is still for personal use, and the next step is to turn it
-into a tool that other people can install. The Ghidra fixes are already here and may save some work for anyone who opens up another device
-with a JieLi chip.
+The level now shows in an icon next to the Windows clock. The program behind it is [in this repository](../app), and other people can
+install it. The Ghidra fixes are already here and may save some work for anyone who opens up another device with a JieLi chip.

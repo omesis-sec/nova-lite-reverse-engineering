@@ -1,0 +1,114 @@
+import sys
+import winreg
+
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import QHBoxLayout, QWidget
+
+from novalite import VERSION
+from novalite.i18n import tr
+from novalite.ui import prefs, theme
+from novalite.ui.controls import Button, Page, Row, Segmented, SpinBox, Status, Switch, Text
+from novalite.ui.language import LanguageBox
+from novalite.ui.tokens import Size, Space
+
+
+class Startup:
+    """The per-user "run at logon" entry."""
+    KEY, VALUE = r"Software\Microsoft\Windows\CurrentVersion\Run", "NovaLitePainel"
+
+    def enabled(self):
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, self.KEY) as key:
+                winreg.QueryValueEx(key, self.VALUE)
+            return True
+        except OSError:
+            return False
+
+    def set_enabled(self, enabled):
+        own = "" if getattr(sys, "frozen", False) else " -m novalite.ui_painel"
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, self.KEY) as key:
+            if enabled:
+                winreg.SetValueEx(key, self.VALUE, 0, winreg.REG_SZ, f'"{sys.executable}"{own} --tray')
+            elif self.enabled():
+                winreg.DeleteValue(key, self.VALUE)
+
+
+class SettingsPage(Page):
+    alerts_changed = Signal(object)         # the low-battery level, or None when that warning is off
+    language_changed = Signal()
+
+    def __init__(self, settings, alerts, startup, export, clear):
+        super().__init__(tr("Ajustes"), Size.MEASURE)
+        self.settings, self.alerts, self.startup = settings, alerts, startup
+        self.language = LanguageBox(prefs.language(settings))
+        self.language.chosen.connect(self._set_language)
+        self.box.addWidget(Row(tr("Idioma"), self.language))
+        self.theme = Segmented(tr("Tema"), ((tr("Sistema"), theme.SYSTEM), (tr("Claro"), theme.LIGHT_MODE),
+                                            (tr("Escuro"), theme.DARK_MODE)), prefs.theme_mode(settings))
+        self.theme.changed.connect(lambda mode: prefs.set_theme(settings, mode))
+        self.box.addWidget(Row(tr("Tema"), self.theme, tr("Sistema acompanha o tema do Windows.")))
+        self.autostart = Switch(tr("Iniciar com o Windows"), startup.enabled())
+        self.autostart.toggled.connect(self._set_startup)
+        self.box.addWidget(Row(tr("Iniciar com o Windows"), self.autostart, tr("Abre só o ícone perto do relógio.")))
+        self.startup_status = Status()
+        self.box.addWidget(self.startup_status)
+
+        self.section(tr("Avisos"))
+        self.low = Switch(tr("Bateria baixa"), settings.value("low", True, type=bool))
+        self.box.addWidget(Row(tr("Bateria baixa"), self.low, tr("Avisa uma vez por descarga.")))
+        self.threshold = SpinBox()
+        self.threshold.setRange(5, 50)
+        self.threshold.setSuffix("%")
+        self.threshold.setFixedWidth(88)
+        self.threshold.setAccessibleName(tr("Nível do aviso de bateria baixa"))
+        self.threshold.setValue(settings.value("threshold", 15, type=int))
+        self.box.addWidget(Row(tr("Nível do aviso"), self.threshold, tr("De 5% a 50%.")))
+        self.full = Switch(tr("Carga completa"), settings.value("full", False, type=bool))
+        self.box.addWidget(Row(tr("Carga completa"), self.full, tr("Avisa quando a carga terminar.")))
+        for signal in (self.low.toggled, self.full.toggled, self.threshold.valueChanged):
+            signal.connect(self._change_alerts)
+
+        self.section(tr("Histórico"))
+        actions = QWidget()
+        row = QHBoxLayout(actions)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(Space.S)
+        row.addWidget(Button(tr("Exportar CSV…"), export, "export"))
+        row.addWidget(Button(tr("Apagar…"), clear, "delete", "danger"))
+        self.box.addWidget(Row(tr("Leituras da bateria"), actions, tr("Ficam só neste computador.")))
+        self.history_status = Status()
+        self.box.addSpacing(Space.S)
+        self.box.addWidget(self.history_status)
+
+        self.section(tr("Sobre"))
+        self.box.addWidget(Row("Nova Lite", Text(tr("Versão {version}", version=VERSION), tone=2, wrap=False),
+                               tr("Programa não oficial, sem ligação com a GameSir.")))
+        self.box.addStretch()
+        self._change_alerts()
+
+    def low_level(self):
+        return self.alerts.threshold if self.alerts.low_enabled else None
+
+    def _change_alerts(self, *_):
+        a = self.alerts
+        a.low_enabled, a.full_enabled, a.threshold = self.low.isChecked(), self.full.isChecked(), self.threshold.value()
+        self.threshold.setEnabled(a.low_enabled)
+        for name, value in (("low", a.low_enabled), ("full", a.full_enabled), ("threshold", a.threshold)):
+            self.settings.setValue(name, value)
+        self.alerts_changed.emit(self.low_level())
+
+    def _set_language(self, code):
+        if code != prefs.language(self.settings):
+            prefs.set_language(self.settings, code)
+            self.language_changed.emit()
+
+    def _set_startup(self, enabled):
+        self.startup_status.clear()
+        try:
+            self.startup.set_enabled(enabled)
+        except OSError as e:
+            self.startup_status.set("error", tr("Não foi possível alterar a inicialização: {error}", error=e))
+            self.autostart.blockSignals(True)
+            self.autostart.setChecked(not enabled)
+            self.autostart.blockSignals(False)
+            self.autostart.settle()

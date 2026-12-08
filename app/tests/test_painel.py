@@ -1,0 +1,431 @@
+import time
+from types import SimpleNamespace
+
+import pytest
+from PySide6.QtCore import QEvent, QEventLoop, QObject, Qt, QTimer
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
+
+from novalite.battery.estimate import Remaining
+from novalite.battery.health import Health
+from novalite.battery.model import Reading
+from novalite.device.a5 import Battery, Identity
+from novalite.device.dongle import ORIGINAL, PATCHED, Status
+from novalite.ui_painel import chart as charts
+from novalite.ui_painel.app import Window
+from novalite.ui_painel.controller import Alerts
+from novalite.ui_painel.icons import battery_icon, tooltip
+from novalite.ui_painel.pages import battery as page
+from novalite.ui_painel.pages.device import device_rows
+from novalite.ui_painel.pages.tester import TesterPage as PadPage
+from novalite.ui_painel.poller import Poller
+
+
+@pytest.fixture(scope="session", autouse=True)
+def qapp():
+    return QApplication.instance() or QApplication([])
+
+
+def wait(until, timeout=5000):
+    """Runs the event loop until the condition holds."""
+    loop, timer = QEventLoop(), QTimer(interval=10)
+    timer.timeout.connect(lambda: until() and loop.quit())
+    timer.start()
+    QTimer.singleShot(timeout, loop.quit)
+    loop.exec()
+    timer.stop()
+    assert until()
+
+
+def feed(alerts, *values):
+    return [n for percent, charging in values for n in alerts.update(Battery(percent, charging))]
+
+
+def test_low_battery_warns_once_per_discharge():
+    assert feed(Alerts(), (20, False), (15, False), (14, False), (16, False), (13, False)) == ["Bateria baixa: 15%"]
+
+
+@pytest.mark.parametrize("between", [(14, True), (20, False)])
+def test_low_battery_rearms(between):
+    assert len(feed(Alerts(), (15, False), between, (15, False))) == 2
+
+
+def test_controller_turned_off_does_not_rearm():
+    alerts = Alerts()
+    assert feed(alerts, (15, False)) and alerts.update(None) == [] and feed(alerts, (14, False)) == []
+
+
+def test_full_charge():
+    assert feed(Alerts(full_enabled=True), (99, True), (100, False), (100, False)) == ["Carga completa"]
+    assert feed(Alerts(full_enabled=True), (60, True), (60, False)) == []
+    assert feed(Alerts(), (99, True), (100, False)) == []
+
+
+def test_poller_survives_errors_and_stops_cleanly():
+    calls, results = [], []
+
+    def reader():
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError
+        return Status(True)
+    poller = Poller(reader, 20)
+    poller.status.connect(results.append)
+    wait(lambda: len(results) >= 3)
+    poller.close()
+    assert [r.connected for r in results[:3]] == [False, True, True]
+    count = len(calls)
+    time.sleep(0.1)
+    assert len(calls) == count
+
+
+ON = Status(True, Identity(16, "x"), 6, Battery(59, False), PATCHED, 0x045E, 0x028E)
+
+
+def test_texts():
+    assert page.state_text(Status(False)) == "Dongle não conectado"
+    assert "original" in page.state_text(Status(True, patch=ORIGINAL))
+    assert "desligado" in page.state_text(Status(True, patch=PATCHED))
+    assert page.state_text(ON) == "Em uso"
+    assert page.duration(15600) == "4 h 20 min" and page.duration(3600) == "1 h" and page.duration(59) == "1 min"
+    assert page.estimate_text(ON, Remaining(15600, "high")) == "Cerca de 4 h 20 min restantes"
+    assert "inicial" in page.estimate_text(ON, Remaining(15600, "low"))
+    assert "aprendendo" in page.estimate_text(ON, None)
+    assert page.estimate_text(Status(False), Remaining(15600, "high")) == ""     # an old estimate is not shown
+    assert page.health_text(Health("collecting", 2, None, None, None)) == "Coletando dados: 2 de 4 descargas completas"
+    assert "85% da referência" in page.health_text(Health("ok", 5, 18000, 15300, 0.85))
+    assert tooltip(Status(True, battery=Battery(59, True))) == "Nova Lite: 59% (carregando)"
+    assert {name: value for name, value, _ in device_rows(ON)} == {"Firmware": "V16", "Patch de bateria": "Instalado",
+                                     "Modo USB": "XInput", "Identificação USB": "045E:028E"}
+    assert device_rows(Status(False)) == [] == device_rows(None)
+
+
+@pytest.mark.parametrize("size", [16, 20, 24, 32, 40, 48])
+@pytest.mark.parametrize("battery", [None, Battery(0, False), Battery(59, True), Battery(100, False)])
+def test_icons(size, battery):
+    assert not battery_icon(battery).pixmap(size, size).isNull()
+
+
+@pytest.mark.parametrize("days", [1, 7, 30])
+def test_chart_ticks_are_round_and_inside(days):
+    end = time.time()
+    found = charts.ticks(end - days * 86400, end, days)
+    assert 4 <= len(found) <= 8
+    assert all(end - days * 86400 <= ts <= end for ts, _ in found)
+
+
+def test_chart_breaks_at_gaps_but_not_at_charging():
+    now = time.time()
+    c = charts.HistoryChart()
+    c.resize(800, 300)
+    c.set_data([Reading(now - 9000 + i * 30, 50, False) for i in range(50)]
+               + [Reading(now - 3000 + i * 30, 60, i >= 20) for i in range(50)])
+    c.grab()
+    lines, charges = c._shape[6:]
+    assert len(lines) == 2 and len(charges) == 1
+
+
+def test_chart_empty_single_and_huge():
+    now = time.time()
+    c = charts.HistoryChart()
+    c.resize(800, 300)
+    c.grab()
+    c.set_data([Reading(now - 10, 50, False)])
+    c.hover = 780
+    c.grab()
+    c.set_data([Reading(now - 2_500_000 + i * 25, i % 101, i % 5000 < 900) for i in range(100_000)])
+    c.set_days(30)
+    c.grab()
+    assert 0 < sum(map(len, c._shape[6])) < 10_000
+    c.show()                            # a hidden widget gets a resize event on every grab, which drops the drawing
+    c.grab()
+    start = time.perf_counter()
+    for x in range(50, 750, 70):        # moving the mouse must not rebuild anything
+        c.hover = x
+        c.grab()
+    assert time.perf_counter() - start < 2
+    c.close()
+
+
+class FakeXinput:
+    def __init__(self):
+        self.calls, self.slots = [], [0]
+
+    def connected_slots(self):
+        return list(self.slots)
+
+    def get_state(self, slot):
+        if slot in self.slots:
+            return SimpleNamespace(buttons=frozenset({"a", "l3"}), lt=1.0, rt=.3, left=(1, 1), right=(0, -1), packet=7)
+
+    def describe(self, slot):
+        return "", str(slot + 1), "XInput"
+
+    def release(self):
+        pass
+
+    def has_vibration(self, slot):
+        return True
+
+    def vibrate(self, *args):
+        self.calls.append(args)
+
+
+@pytest.mark.parametrize("stop", ["hide", "gone", "timer", "other"])
+def test_vibration_always_stops(stop, monkeypatch):
+    monkeypatch.setattr("novalite.ui_painel.pages.tester.RUMBLE_MS", 30)
+    api = FakeXinput()
+    if stop == "other":
+        api.slots = [0, 1]
+    p = PadPage(api)
+    p.set_active(True)
+    p.vibrate(1, 1)
+    assert api.calls[-1][1] > 0
+    if stop == "hide":
+        p.set_active(False)
+    elif stop == "gone":
+        api.slots = []
+        p._read()
+    elif stop == "other":
+        p.slots.setCurrentIndex(1)
+    else:
+        wait(lambda: len(api.calls) > 1)
+    assert api.calls[-1] == (0, 0, 0)
+    p.set_active(False)
+
+
+def test_no_vibration_while_hidden():
+    api = FakeXinput()
+    p = PadPage(api)
+    p.vibrate(1, 1)
+    assert api.calls == []
+
+
+class NoRegistry:
+    def enabled(self):
+        return False
+
+    def set_enabled(self, _):
+        raise AssertionError("unexpected registry write")
+
+
+def test_window(tmp_path):
+    api = FakeXinput()
+    w = Window(tmp_path, reader=lambda: ON, xinput_api=api, startup=NoRegistry())
+    w.show()
+    wait(lambda: w.battery.percent.text() == "59%" and len(w.battery.chart.readings) == 1)
+    for i in range(4):
+        w.nav.setCurrentRow(i)
+        assert w.tester.active == (i == 1)
+        w.grab()
+    w.nav.setCurrentRow(1)
+    w.tester.vibrate(1, 1)
+    w.close()                               # hides to the tray
+    assert not w.isVisible() and not w.exiting and not w.tester.active and api.calls[-1] == (0, 0, 0)
+    w.show_window()
+    assert w.tester.active
+    w.controller.clear.emit()
+    wait(lambda: w.battery.chart.readings == [])
+    w.shutdown()
+    assert not w.tester.active
+
+
+def test_settings_are_kept(tmp_path):
+    w = Window(tmp_path, reader=lambda: Status(False), xinput_api=FakeXinput(), startup=NoRegistry())
+    w.preferences.threshold.setValue(25)
+    w.preferences.full.setChecked(True)
+    w.shutdown()
+    w.settings.sync()
+    again = Window(tmp_path, reader=lambda: Status(False), xinput_api=FakeXinput(), startup=NoRegistry())
+    assert (again.controller.alerts.threshold, again.controller.alerts.full_enabled) == (25, True)
+    again.shutdown()
+
+
+@pytest.fixture
+def window(tmp_path):
+    w = Window(tmp_path, reader=lambda: ON, xinput_api=FakeXinput(), startup=NoRegistry())
+    w.show()
+    yield w
+    w.shutdown()
+
+
+def test_nothing_is_claimed_before_the_first_reading():
+    p = page.BatteryPage(lambda: None)
+    assert p.state.text() == "Procurando o dongle…" and p.percent.isHidden() and p.installer.isHidden()
+    p.set_status(Status(True, patch=ORIGINAL))
+    assert not p.installer.isHidden() and "patch" in p.estimate.text()
+    p.set_status(ON)
+    assert p.percent.text() == "59%" and not p.percent.isHidden() and p.installer.isHidden()
+
+
+def test_refresh_shows_progress_and_ends(window):
+    wait(lambda: window.status == ON)
+    button = window.device.refresh
+    button.click()
+    assert button.busy and not button.isEnabled()
+    wait(lambda: not button.busy and button.isEnabled())
+
+
+def test_small_windows_hide_the_navigation_labels(window):
+    window.resize(600, 600)
+    wait(lambda: window.nav.narrow)
+    window.resize(1000, 700)
+    wait(lambda: not window.nav.narrow)
+
+
+def test_clearing_asks_first_and_reports(window, monkeypatch):
+    wait(lambda: len(window.battery.chart.readings) == 1)
+    answer = [False]
+    monkeypatch.setattr("novalite.ui_painel.app.dialogs.confirm", lambda *a: answer[0])
+    window.clear_history()
+    assert window.preferences.history_status.text() == ""
+    answer[0] = True
+    window.clear_history()
+    wait(lambda: window.preferences.history_status.text() == "Histórico apagado.")
+
+
+@pytest.mark.parametrize("folder,tone", [("", "success"), ("missing/", "error")])
+def test_export_reports(window, tmp_path, monkeypatch, folder, tone):
+    wait(lambda: len(window.battery.chart.readings) == 1)
+    target = tmp_path / f"{folder}out.csv"
+    monkeypatch.setattr("novalite.ui_painel.app.QFileDialog.getSaveFileName", lambda *a: (str(target), ""))
+    window.export_history()
+    assert window.preferences.history_status.mark.tone == tone
+    assert target.exists() == (tone == "success")
+
+
+def test_theme_choice_is_kept(window):
+    window.preferences.theme.group.button(2).click()
+    assert window.settings.value("theme") == "dark"
+    window.preferences.theme.group.button(0).click()
+    assert window.settings.value("theme") == "system"
+
+
+def test_warning_level_follows_the_settings(window):
+    window.preferences.threshold.setValue(30)
+    assert window.battery.scale.threshold == 30
+    window.preferences.low.click()
+    assert window.battery.scale.threshold is None and not window.preferences.threshold.isEnabled()
+
+
+def test_chart_by_keyboard():
+    now = time.time()
+    c = charts.HistoryChart()
+    c.resize(800, 300)
+    c.set_data([Reading(now - 3600 + i * 60, 50, False) for i in range(60)])
+    c.grab()
+    QTest.keyClick(c, Qt.Key.Key_Left)
+    last = c.hover
+    QTest.keyClick(c, Qt.Key.Key_Left)
+    assert c.hover < last
+    QTest.keyClick(c, Qt.Key.Key_Escape)
+    assert c.hover is None
+
+
+def test_charging_animation_only_runs_on_screen(window):
+    wait(lambda: window.status == ON)
+    scale = window.battery.scale
+    scale.set_battery(Battery(50, True))
+    wait(lambda: scale._timer.isActive())
+    window.nav.setCurrentRow(2)
+    wait(lambda: not scale._timer.isActive())
+
+
+class Shown(QObject):
+    """Records every widget that appears as a window of its own."""
+
+    def __init__(self):
+        super().__init__()
+        self.seen = []
+
+    def eventFilter(self, target, event):
+        if event.type() == QEvent.Type.Show and getattr(target, "isWindow", lambda: False)():
+            self.seen.append(type(target).__name__)
+        return False
+
+
+def test_building_the_windows_shows_no_stray_window(tmp_path, qapp):
+    from novalite.ui_instalador.app import Installer
+    spy = Shown()
+    qapp.installEventFilter(spy)
+    w = Window(tmp_path, reader=lambda: ON, xinput_api=FakeXinput(), startup=NoRegistry())
+    wait(lambda: w.status == ON)
+    installer = Installer(w, settings=w.settings, find=lambda: [], read=lambda: ON)
+    qapp.processEvents()
+    qapp.removeEventFilter(spy)
+    installer.done(0)
+    w.shutdown()
+    assert spy.seen == []
+
+
+def test_language_changes_at_once_and_is_kept(window):
+    wait(lambda: window.battery.percent.text() == "59%" and len(window.battery.chart.readings) == 1)
+    window.nav.setCurrentRow(3)
+    window.preferences.language.chosen.emit("en")
+    wait(lambda: window.nav.item(0).text() == "Battery")
+    assert window.nav.currentRow() == 3 and window.windowTitle() == "Nova Lite Panel (unofficial)"
+    assert window.battery.state.text() == "In use" and window.battery.percent.text() == "59%"
+    assert len(window.battery.chart.readings) == 1 and window.settings.value("language") == "en"
+    assert [a.text() for a in window.menu.actions() if a.text()] == ["Open panel", "Refresh now", "Exit"]
+    window.preferences.language.chosen.emit("")
+    wait(lambda: window.nav.item(0).text() == "Bateria")
+
+
+def test_installer_belongs_to_the_panel(window, qapp):
+    window.open_installer(patch=True)
+    installer = window.installer
+    assert installer.isVisible() and installer.patch and installer.parent() is window
+    window.open_installer()
+    assert window.installer is installer        # one at a time
+    installer.page(3).job = type("Job", (), {"finished": False, "poll": lambda self: []})()     # writing
+    asked = []
+    installer.warn_busy = lambda: asked.append(1)
+    window.leave()
+    assert asked and not window.exiting
+    installer.page(3).job = None
+    installer.reject()
+    wait(lambda: window.installer is None)
+
+
+def test_version_is_the_same_everywhere():
+    import tomllib
+    from pathlib import Path
+
+    from novalite import VERSION
+    project = Path(__file__).parents[1] / "pyproject.toml"
+    assert tomllib.loads(project.read_text("utf-8"))["project"]["version"] == VERSION
+
+
+def test_a_change_of_devices_is_noticed_at_once(qapp):
+    seen, plugged = [], [1]
+    poller = Poller(lambda: seen.append(plugged[0]) or Status(bool(plugged[0])), 60000, lambda: plugged[0], 10)
+    try:
+        wait(lambda: seen == [1])
+        plugged[0] = 0
+        wait(lambda: seen == [1, 0])
+    finally:
+        poller.close()
+
+
+def test_battery_by_bluetooth(window):
+    wait(lambda: len(window.battery.chart.readings) == 1)
+    window.poller.close()
+    window.controller.accept(Status(False, battery=Battery(60, False, exact=False), bluetooth=True))
+    wait(lambda: window.battery.percent.text() == "60–69%")
+    assert window.battery.state.text() == "Em uso" and "Bluetooth" in window.battery.estimate.text()
+    assert "Bluetooth" in window.device.hint.text() and window.battery.installer.isHidden()
+    wait(lambda: len(window.battery.chart.readings) == 1)       # too coarse for the history
+
+
+def test_frequent_readings_do_not_fill_the_history(tmp_path):
+    from novalite.ui_painel.controller import Controller
+    now, recorded = [1000.0], []
+    c = Controller(tmp_path / "h.db", lambda: now[0])
+    c._record.connect(recorded.append)
+    try:
+        for at, percent in ((0, 50), (10, 50), (20, 50), (30, 50), (35, 49)):
+            now[0] = 1000.0 + at
+            c.accept(Status(True, battery=Battery(percent, False)))
+        assert [b.percent for b in recorded] == [50, 50, 49]
+    finally:
+        c.close()

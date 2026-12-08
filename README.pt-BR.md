@@ -34,6 +34,7 @@ flowchart LR
 | Pasta | Conteúdo |
 |---|---|
 | [`docs/`](docs) | O [estudo de caso](docs/estudo-de-caso.md), o [mapa do firmware](docs/mapa-do-firmware.md) e o [protocolo do fabricante](docs/protocol.md) (em inglês) |
+| [`app/`](app) | Programa para Windows que mostra a bateria e instala o patch. [Baixar](https://github.com/omesis-sec/nova-lite-reverse-engineering/releases/latest) |
 | [`ghidra/`](ghidra) | Correções do módulo JieLi e os scripts de análise |
 | [`symbols/`](symbols) | Nomes de funções, parâmetros e dados, por endereço |
 

@@ -128,13 +128,12 @@ Para quem joga, a mais importante é a velocidade. Pelo dongle, o controle envia
 Também não há sensor de movimento, embora o protocolo reserve espaço para acelerômetro e giroscópio. Esses campos levam sempre os mesmos
 valores, como se o controle estivesse parado sobre uma mesa.
 
-E existe um modo PlayStation 4 adormecido. O controle sabe se apresentar como um controle da Sony, mas nenhuma combinação de botões ativa
-isso.
+E o modo Bluetooth é um disfarce. Com HOME + B, o controle se apresenta ao PC como um controle de PlayStation 4, da Sony. Este foi
+confirmado na prática.
 
 ## Conclusão
 
 A bateria dependia de algumas dezenas de bytes. Todo o resto veio de querer entender o que havia em volta deles.
 
-O nível agora aparece em um ícone ao lado do relógio do Windows. O programa que o mostra ainda é de uso próprio, e o próximo passo é
-transformá-lo em uma ferramenta que outras pessoas possam instalar. As correções do Ghidra já estão aqui e podem poupar trabalho a quem
-abrir outro aparelho com chip da JieLi.
+O nível agora aparece em um ícone ao lado do relógio do Windows. O programa que o mostra está [neste repositório](../app), e outras pessoas
+podem instalá-lo. As correções do Ghidra já estão aqui e podem poupar trabalho a quem abrir outro aparelho com chip da JieLi.

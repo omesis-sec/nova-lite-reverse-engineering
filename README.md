@@ -34,6 +34,7 @@ flowchart LR
 | Folder | Contents |
 |---|---|
 | [`docs/`](docs) | The [case study](docs/case-study.md), the [firmware map](docs/firmware-map.md) and the [vendor protocol](docs/protocol.md) |
+| [`app/`](app) | A Windows program that shows the battery and installs the patch. [Download](https://github.com/omesis-sec/nova-lite-reverse-engineering/releases/latest) |
 | [`ghidra/`](ghidra) | Fixes for the JieLi processor module, and the analysis scripts |
 | [`symbols/`](symbols) | Names for functions, parameters and data, by address |
 
