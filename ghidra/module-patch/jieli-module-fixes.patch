@@ -1,0 +1,1012 @@
+diff --git a/data/languages/JieLi.ldefs b/data/languages/JieLi.ldefs
+--- a/data/languages/JieLi.ldefs
++++ b/data/languages/JieLi.ldefs
+@@ -18,7 +18,7 @@
+             variant="default"
+             version="1.0"
+             slafile="pi32v2.sla"
+-            processorspec="pi32.pspec"
++            processorspec="pi32v2.pspec"
+             id="pi32v2:LE:32:default">
+     <description>JieLi's pi32v2 architecture</description>
+     <compiler name="default" spec="pi32v2.cspec" id="default" />
+diff --git a/data/languages/pi32v2.cspec b/data/languages/pi32v2.cspec
+--- a/data/languages/pi32v2.cspec
++++ b/data/languages/pi32v2.cspec
+@@ -32,19 +32,25 @@
+   </returnaddress>
+ 
+   <default_proto>
+-    <prototype name="__stdcall" extrapop="0" stackshift="0" strategy="register">
++    <prototype name="__stdcall" extrapop="0" stackshift="0">
+       <input>
+-        <pentry minsize="1" maxsize="4">
++        <pentry minsize="1" maxsize="4" extension="inttype">
+           <register name="r0" />
+         </pentry>
+-        <pentry minsize="1" maxsize="4">
++        <pentry minsize="1" maxsize="4" extension="inttype">
+           <register name="r1" />
+         </pentry>
+-        <pentry minsize="1" maxsize="4">
++        <pentry minsize="1" maxsize="4" extension="inttype">
+           <register name="r2" />
+         </pentry>
+-        <pentry minsize="1" maxsize="4">
++        <pentry minsize="1" maxsize="4" extension="inttype">
+           <register name="r3" />
++        </pentry>
++        <pentry minsize="5" maxsize="8">
++          <addr space="join" piece1="r1" piece2="r0" />
++        </pentry>
++        <pentry minsize="5" maxsize="8">
++          <addr space="join" piece1="r3" piece2="r2" />
+         </pentry>
+         <pentry minsize="1" maxsize="500" align="4">
+           <addr offset="0" space="stack" />
+@@ -65,10 +71,16 @@
+         <register name="r14"/>
+         <register name="r15"/>
+         <register name="sp"/>
++        <register name="cres"/>
+       </unaffected>
+ 
++      <killedbycall>
++        <register name="rets"/>
++        <register name="psr"/>
++      </killedbycall>
++
+       <output>
+-        <pentry minsize="1" maxsize="4">
++        <pentry minsize="1" maxsize="4" extension="inttype">
+           <register name="r0" />
+         </pentry>
+         <pentry minsize="5" maxsize="8">
+@@ -77,4 +89,92 @@
+       </output>
+     </prototype>
+   </default_proto>
++
++  <!-- log_with_level(level, tag, format, ...): the tag (r1) is never read and the callers do not set it. -->
++  <prototype name="__logcall" extrapop="0" stackshift="0">
++    <input>
++      <pentry minsize="1" maxsize="4" extension="inttype"><register name="r0"/></pentry>
++      <pentry minsize="1" maxsize="4" extension="inttype"><register name="r2"/></pentry>
++      <pentry minsize="1" maxsize="4" extension="inttype"><register name="r3"/></pentry>
++      <pentry minsize="1" maxsize="500" align="4"><addr offset="0" space="stack"/></pentry>
++    </input>
++    <output>
++      <pentry minsize="1" maxsize="4" extension="inttype"><register name="r0"/></pentry>
++    </output>
++    <unaffected>
++      <register name="r4"/>
++      <register name="r5"/>
++      <register name="r6"/>
++      <register name="r7"/>
++      <register name="r8"/>
++      <register name="r9"/>
++      <register name="r10"/>
++      <register name="r11"/>
++      <register name="r12"/>
++      <register name="r13"/>
++      <register name="r14"/>
++      <register name="r15"/>
++      <register name="sp"/>
++      <register name="cres"/>
++    </unaffected>
++  </prototype>
++
++  <!-- Functions that never write r1: the compiler keeps values there across the call (naming/call_facts_r*.csv). -->
++    <prototype name="__keepr1" extrapop="0" stackshift="0">
++      <input>
++        <pentry minsize="1" maxsize="4" extension="inttype">
++          <register name="r0" />
++        </pentry>
++        <pentry minsize="1" maxsize="4" extension="inttype">
++          <register name="r1" />
++        </pentry>
++        <pentry minsize="1" maxsize="4" extension="inttype">
++          <register name="r2" />
++        </pentry>
++        <pentry minsize="1" maxsize="4" extension="inttype">
++          <register name="r3" />
++        </pentry>
++        <pentry minsize="5" maxsize="8">
++          <addr space="join" piece1="r1" piece2="r0" />
++        </pentry>
++        <pentry minsize="5" maxsize="8">
++          <addr space="join" piece1="r3" piece2="r2" />
++        </pentry>
++        <pentry minsize="1" maxsize="500" align="4">
++          <addr offset="0" space="stack" />
++        </pentry>
++      </input>
++
++      <unaffected>
++        <register name="r1"/>
++        <register name="r4"/>
++        <register name="r5"/>
++        <register name="r6"/>
++        <register name="r7"/>
++        <register name="r8"/>
++        <register name="r9"/>
++        <register name="r10"/>
++        <register name="r11"/>
++        <register name="r12"/>
++        <register name="r13"/>
++        <register name="r14"/>
++        <register name="r15"/>
++        <register name="sp"/>
++        <register name="cres"/>
++      </unaffected>
++
++      <killedbycall>
++        <register name="rets"/>
++        <register name="psr"/>
++      </killedbycall>
++
++      <output>
++        <pentry minsize="1" maxsize="4" extension="inttype">
++          <register name="r0" />
++        </pentry>
++        <pentry minsize="5" maxsize="8">
++          <addr space="join" piece1="r1" piece2="r0" />
++        </pentry>
++      </output>
++    </prototype>
+ </compiler_spec>
+diff --git a/data/languages/pi32v2.pspec b/data/languages/pi32v2.pspec
+new file mode 100644
+--- /dev/null
++++ b/data/languages/pi32v2.pspec
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="UTF-8" ?>
++<processor_spec>
++  <programcounter register="pc" />
++  <data_space space="ram" />
++  <context_data>
++    <tracked_set space="ram">
++      <set name="rep_count" val="0"/>
++    </tracked_set>
++  </context_data>
++</processor_spec>
+diff --git a/data/languages/pi32v2.slaspec b/data/languages/pi32v2.slaspec
+--- a/data/languages/pi32v2.slaspec
++++ b/data/languages/pi32v2.slaspec
+@@ -53,14 +53,16 @@
+     group = (13, 15)
+ 
+     # Repeat block
+-    reploop = (16,16)
+-    replen = (17,23)
++    reploop = (16,16) noflow
++    replen = (17,23) noflow
++    repgpr = (24,27) noflow   # count register of the rep that ends here
++    repgv = (28,28) noflow    # repgpr is valid (rep with a register count)
+ 
+     parallel_phase = (29,29)
+     parallel = (30,30)
+     phase = (31,31)
+ 
+-    repblock_endaddr = (32,63)
++    repblock_endaddr = (32,63) noflow
+ ;
+ 
+ 
+@@ -79,6 +81,8 @@
+ 
+ # Generated tokens, operand tables and instruction constructors (tools/gen_pi32v2.py)
+ @include "pi32v2_gen.sinc"
++
++attach variables [ repgpr ] [ r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 r13 r14 r15 ];
+ 
+ ######################################################
+ # Parallel execution
+@@ -151,12 +155,27 @@
+ }
+ 
+ # Disassemble repeat block instructions
+-:^parainst is parainst & phase=0 & reploop=1 & repstart
++:^parainst is parainst & phase=0 & reploop=1 & repgv=0 & repstart
+ [ phase=1; reploop=0; globalset(inst_next, reploop); ]
+ {
+     # Repeat until the counter reaches zero
++    if (rep_count == 0) goto <norep>;
+     rep_count = rep_count - 1;
+     if (rep_count != 0) goto repstart;
++    <norep>
++    build parainst;
++}
++
++# Same, for a rep whose count is in a register: the register reads 0 once the loop is over.
++:^parainst is parainst & phase=0 & reploop=1 & repgv=1 & repgpr & repstart
++[ phase=1; reploop=0; globalset(inst_next, reploop); ]
++{
++    # Repeat until the counter reaches zero
++    if (rep_count == 0) goto <norep>;
++    rep_count = rep_count - 1;
++    if (rep_count != 0) goto repstart;
++    <norep>
++    repgpr = 0;
+     build parainst;
+ }
+ 
+diff --git a/data/languages/pi32v2_gen.sinc b/data/languages/pi32v2_gen.sinc
+--- a/data/languages/pi32v2_gen.sinc
++++ b/data/languages/pi32v2_gen.sinc
+@@ -599,7 +599,7 @@
+ num6: res is f1_8_12 [ res = ((((f1_8_12) ^ 16) - 16) * 4) + 0; ] { local v:4 = res; export v; }
+ target7: res is f1_4_6 & f1_8_12 [ res = inst_next + (((((f1_4_6 << 5) | f1_8_12) ^ 128) - 128) * 2); ] { export *:4 res; }
+ target8: res is f1_0_1 & f1_4_7 & f1_8_12 [ res = inst_next + (((((f1_0_1 << 9) | (f1_4_7 << 5) | f1_8_12) ^ 1024) - 1024) * 2); ] { export *:4 res; }
+-target9: res is f2_0_5 & f2_16_31 [ res = inst_next + (((((f2_0_5 << 16) | f2_16_31) ^ 2097152) - 2097152) * 2); ] { export *:4 res; }
++target9: res is f2_0_5 & f2_16_31 [ res = ((inst_next + (((((f2_0_5 << 16) | f2_16_31) ^ 2097152) - 2097152) * 2)) & 0x1ffffff) + 0; ] { export *:4 res; }
+ rlist410: "r3 r2 r1 r0" is f1_0_3=0 { local c:4 = 15; export c; }
+ rlist410: "r3 r2 r1" is f1_0_3=1 { local c:4 = 14; export c; }
+ rlist410: "r3 r2" is f1_0_3=2 { local c:4 = 12; export c; }
+@@ -2097,13 +2097,13 @@
+ # ext.b0.u: {d} = {s}.b0 (u)
+ :^f1_0_2_lo^" = "^f1_4_6_lo^".b0 (u)" is parallel_phase=1 & group=0 & f1_3_3=0x0 & f1_7_12=0x2e & f1_0_2_lo & f1_4_6_lo
+ {
+-	f1_0_2_lo = pi32v2_ext_b0_u(f1_0_2_lo, f1_4_6_lo);
++	f1_0_2_lo = zext(f1_4_6_lo:1);
+ }
+ 
+ # ext.b0.s: {d} = {s}.b0 (s)
+ :^f1_0_2_lo^" = "^f1_4_6_lo^".b0 (s)" is parallel_phase=1 & group=0 & f1_3_3=0x1 & f1_7_12=0x2e & f1_0_2_lo & f1_4_6_lo
+ {
+-	f1_0_2_lo = pi32v2_ext_b0_s(f1_0_2_lo, f1_4_6_lo);
++	f1_0_2_lo = sext(f1_4_6_lo:1);
+ }
+ 
+ # ext.l.u: {d} = {s}.l (u)
+@@ -2123,13 +2123,15 @@
+ # mov.pair: {d} = {s}
+ :^f1_1_3_pair^" = "^f1_5_7_pair is parallel_phase=1 & group=0 & f1_0_0=0x0 & f1_4_4=0x0 & f1_8_12=0x15 & f1_1_3_pair & f1_5_7_pair
+ {
+-	f1_1_3_pair = f1_5_7_pair;
++	f1_1_3_pair[0,32] = f1_5_7_pair[0,32];
++	f1_1_3_pair[32,32] = f1_5_7_pair[32,32];
+ }
+ 
+ # li.zero_pair: {p} = 0
+ :^f1_1_3_pair^" = 0" is parallel_phase=1 & group=0 & f1_0_0=0x0 & f1_4_12=0x148 & f1_1_3_pair
+ {
+-	f1_1_3_pair = 0;
++	f1_1_3_pair[0,32] = 0;
++	f1_1_3_pair[32,32] = 0;
+ }
+ 
+ # mov.sp_uspn: sp = uspn
+@@ -2232,14 +2234,12 @@
+ }
+ 
+ # rep: rep {n} {r} {{
+-:"rep "^num18^" "^f1_0_3_gpr^" {" is parallel_phase=1 & group=0 & parallel=0 & f1_8_12=0x3 & f1_0_3_gpr & num18 & f1_4_7_r
+-[ repblock_endaddr = inst_start + 2 + ((f1_4_7_r * 2 + 2)); reploop=1; globalset(repblock_endaddr, reploop); replen=(f1_4_7_r * 2 + 2); globalset(repblock_endaddr, replen); ]
++repskip: target is f1_4_7 [ target = inst_next + f1_4_7 * 2 + 2; ] { export *:4 target; }
++:"rep "^num18^" "^f1_0_3_gpr^" {" is parallel_phase=1 & group=0 & parallel=0 & f1_8_12=0x3 & f1_0_3_gpr & f1_0_3 & num18 & f1_4_7_r & repskip
++[ repblock_endaddr = inst_start + 2 + ((f1_4_7_r * 2 + 2)); reploop=1; globalset(repblock_endaddr, reploop); replen=(f1_4_7_r * 2 + 2); globalset(repblock_endaddr, replen); repgv=1; globalset(repblock_endaddr, repgv); repgpr=f1_0_3; globalset(repblock_endaddr, repgpr); ]
+ {
+ 	rep_count = f1_0_3_gpr;
+-	if (f1_0_3_gpr != 0) goto <run>;
+-	local endaddr:4 = inst_next + num18;
+-	goto [endaddr];
+-	<run>
++	if (f1_0_3_gpr == 0) goto repskip;
+ }
+ 
+ # bkpt: bkpt
+@@ -2623,9 +2623,12 @@
+ 	local dv:8 = zext(f2_24_27_gpr);
+ 	local q:8 = 0;
+ 	if (dv == 0) goto <done>;
+-	q = f2_21_23_pair / dv;
++	local pv:8 = (zext(f2_21_23_pair[32,32]) << 32) | zext(f2_21_23_pair[0,32]);
++	q = pv / dv;
+ 	<done>
+-	f2_29_31_pair = q;
++	local pw:8 = q;
++	f2_29_31_pair[0,32] = pw:4;
++	f2_29_31_pair[32,32] = pw(4);
+ }
+ 
+ # div.s.ppr: {r} = {s} / {t} (s)
+@@ -2634,9 +2637,12 @@
+ 	local dv:8 = sext(f2_24_27_gpr);
+ 	local q:8 = 0;
+ 	if (dv == 0) goto <done>;
+-	q = f2_21_23_pair s/ dv;
++	local pv:8 = (zext(f2_21_23_pair[32,32]) << 32) | zext(f2_21_23_pair[0,32]);
++	q = pv s/ dv;
+ 	<done>
+-	f2_29_31_pair = q;
++	local pw:8 = q;
++	f2_29_31_pair[0,32] = pw:4;
++	f2_29_31_pair[32,32] = pw(4);
+ }
+ 
+ # add.sp_i.l: sp += {n}
+@@ -2897,7 +2903,10 @@
+ # lsl.pair.i: {r} <<= {n}
+ :^f2_29_31_pair^" <<= "^num37 is parallel_phase=1 & group=7 & f2_0_11=0x1d0 & f2_20_23=0x0 & f2_26_28=0x0 & f2_29_31_pair & num37
+ {
+-	f2_29_31_pair = f2_29_31_pair << num37;
++	local pv:8 = (zext(f2_29_31_pair[32,32]) << 32) | zext(f2_29_31_pair[0,32]);
++	pv = pv << num37;
++	f2_29_31_pair[0,32] = pv:4;
++	f2_29_31_pair[32,32] = pv(4);
+ }
+ 
+ # shl3.pair.i: {r} <<<= {n}
+@@ -2909,13 +2918,19 @@
+ # lsr.pair.i: {r} >>= {n}
+ :^f2_29_31_pair^" >>= "^num37 is parallel_phase=1 & group=7 & f2_0_11=0x1d0 & f2_20_23=0x0 & f2_26_28=0x2 & f2_29_31_pair & num37
+ {
+-	f2_29_31_pair = f2_29_31_pair >> num37;
++	local pv:8 = (zext(f2_29_31_pair[32,32]) << 32) | zext(f2_29_31_pair[0,32]);
++	pv = pv >> num37;
++	f2_29_31_pair[0,32] = pv:4;
++	f2_29_31_pair[32,32] = pv(4);
+ }
+ 
+ # asr.pair.i: {r} >>>= {n}
+ :^f2_29_31_pair^" >>>= "^num37 is parallel_phase=1 & group=7 & f2_0_11=0x1d0 & f2_20_23=0x0 & f2_26_28=0x3 & f2_29_31_pair & num37
+ {
+-	f2_29_31_pair = f2_29_31_pair s>> num37;
++	local pv:8 = (zext(f2_29_31_pair[32,32]) << 32) | zext(f2_29_31_pair[0,32]);
++	pv = pv s>> num37;
++	f2_29_31_pair[0,32] = pv:4;
++	f2_29_31_pair[32,32] = pv(4);
+ }
+ 
+ # shiftr.rpi.mode: {r} = {s} {n} {m} {p}
+@@ -2934,7 +2949,10 @@
+ :^f2_29_31_pair^" <>= "^num37 is parallel_phase=1 & group=7 & f2_0_11=0x1d4 & f2_20_23=0x0 & f2_26_28=0x0 & f2_29_31_pair & num37
+ {
+ 	local n:4 = num37;
+-	f2_29_31_pair = (f2_29_31_pair >> n) | (f2_29_31_pair << (64 - n));
++	local pv:8 = (zext(f2_29_31_pair[32,32]) << 32) | zext(f2_29_31_pair[0,32]);
++	pv = (pv >> n) | (pv << (64 - n));
++	f2_29_31_pair[0,32] = pv:4;
++	f2_29_31_pair[32,32] = pv(4);
+ }
+ 
+ # cycc.pi: {r} <c>= {n}
+@@ -2946,7 +2964,10 @@
+ # lsl.pair.r: {r} <<= {s}
+ :^f2_29_31_pair^" <<= "^f2_24_27_gpr is parallel_phase=1 & group=7 & f2_0_11=0x1d8 & f2_16_23=0x0 & f2_28_28=0x0 & f2_29_31_pair & f2_24_27_gpr
+ {
+-	f2_29_31_pair = pi32v2_lsl_pair_r(f2_29_31_pair, f2_24_27_gpr);
++	local pv:8 = (zext(f2_29_31_pair[32,32]) << 32) | zext(f2_29_31_pair[0,32]);
++	pv = pv << (f2_24_27_gpr & 63);
++	f2_29_31_pair[0,32] = pv:4;
++	f2_29_31_pair[32,32] = pv(4);
+ }
+ 
+ # shl3.pair.r: {r} <<<= {s}
+@@ -2958,7 +2979,10 @@
+ # lsr.pair.r: {r} >>= {s}
+ :^f2_29_31_pair^" >>= "^f2_24_27_gpr is parallel_phase=1 & group=7 & f2_0_11=0x1d8 & f2_16_23=0x2 & f2_28_28=0x0 & f2_29_31_pair & f2_24_27_gpr
+ {
+-	f2_29_31_pair = pi32v2_lsr_pair_r(f2_29_31_pair, f2_24_27_gpr);
++	local pv:8 = (zext(f2_29_31_pair[32,32]) << 32) | zext(f2_29_31_pair[0,32]);
++	pv = pv >> (f2_24_27_gpr & 63);
++	f2_29_31_pair[0,32] = pv:4;
++	f2_29_31_pair[32,32] = pv(4);
+ }
+ 
+ # asr.pair.r: {r} >>>= {s}
+@@ -3109,37 +3133,53 @@
+ # mul.u.prr: {r} = {s} * {t} (u)
+ :^f2_29_31_pair^" = "^f2_20_23_gpr^" * "^f2_24_27_gpr^" (u)" is parallel_phase=1 & group=7 & f2_0_11=0x1f8 & f2_16_19=0x0 & f2_28_28=0x0 & f2_29_31_pair & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_29_31_pair = (zext(f2_20_23_gpr) * zext(f2_24_27_gpr));
++	local pw:8 = (zext(f2_20_23_gpr) * zext(f2_24_27_gpr));
++	f2_29_31_pair[0,32] = pw:4;
++	f2_29_31_pair[32,32] = pw(4);
+ }
+ 
+ # mul.s.prr: {r} = {s} * {t} (s)
+ :^f2_29_31_pair^" = "^f2_20_23_gpr^" * "^f2_24_27_gpr^" (s)" is parallel_phase=1 & group=7 & f2_0_11=0x1f8 & f2_16_19=0x0 & f2_28_28=0x1 & f2_29_31_pair & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_29_31_pair = (sext(f2_20_23_gpr) * sext(f2_24_27_gpr));
++	local pw:8 = (sext(f2_20_23_gpr) * sext(f2_24_27_gpr));
++	f2_29_31_pair[0,32] = pw:4;
++	f2_29_31_pair[32,32] = pw(4);
+ }
+ 
+ # madd.u.prr: {r} += {s} * {t} (u)
+ :^f2_29_31_pair^" += "^f2_20_23_gpr^" * "^f2_24_27_gpr^" (u)" is parallel_phase=1 & group=7 & f2_0_11=0x1fc & f2_16_19=0x0 & f2_28_28=0x0 & f2_29_31_pair & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_29_31_pair = f2_29_31_pair + (zext(f2_20_23_gpr) * zext(f2_24_27_gpr));
++	local pv:8 = (zext(f2_29_31_pair[32,32]) << 32) | zext(f2_29_31_pair[0,32]);
++	pv = pv + (zext(f2_20_23_gpr) * zext(f2_24_27_gpr));
++	f2_29_31_pair[0,32] = pv:4;
++	f2_29_31_pair[32,32] = pv(4);
+ }
+ 
+ # madd.s.prr: {r} += {s} * {t} (s)
+ :^f2_29_31_pair^" += "^f2_20_23_gpr^" * "^f2_24_27_gpr^" (s)" is parallel_phase=1 & group=7 & f2_0_11=0x1fc & f2_16_19=0x0 & f2_28_28=0x1 & f2_29_31_pair & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_29_31_pair = f2_29_31_pair + (sext(f2_20_23_gpr) * sext(f2_24_27_gpr));
++	local pv:8 = (zext(f2_29_31_pair[32,32]) << 32) | zext(f2_29_31_pair[0,32]);
++	pv = pv + (sext(f2_20_23_gpr) * sext(f2_24_27_gpr));
++	f2_29_31_pair[0,32] = pv:4;
++	f2_29_31_pair[32,32] = pv(4);
+ }
+ 
+ # msub.u.prr: {r} -= {s} * {t} (u)
+ :^f2_29_31_pair^" -= "^f2_20_23_gpr^" * "^f2_24_27_gpr^" (u)" is parallel_phase=1 & group=7 & f2_0_11=0x1fe & f2_16_19=0x0 & f2_28_28=0x0 & f2_29_31_pair & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_29_31_pair = f2_29_31_pair - (zext(f2_20_23_gpr) * zext(f2_24_27_gpr));
++	local pv:8 = (zext(f2_29_31_pair[32,32]) << 32) | zext(f2_29_31_pair[0,32]);
++	pv = pv - (zext(f2_20_23_gpr) * zext(f2_24_27_gpr));
++	f2_29_31_pair[0,32] = pv:4;
++	f2_29_31_pair[32,32] = pv(4);
+ }
+ 
+ # msub.s.prr: {r} -= {s} * {t} (s)
+ :^f2_29_31_pair^" -= "^f2_20_23_gpr^" * "^f2_24_27_gpr^" (s)" is parallel_phase=1 & group=7 & f2_0_11=0x1fe & f2_16_19=0x0 & f2_28_28=0x1 & f2_29_31_pair & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_29_31_pair = f2_29_31_pair - (sext(f2_20_23_gpr) * sext(f2_24_27_gpr));
++	local pv:8 = (zext(f2_29_31_pair[32,32]) << 32) | zext(f2_29_31_pair[0,32]);
++	pv = pv - (sext(f2_20_23_gpr) * sext(f2_24_27_gpr));
++	f2_29_31_pair[0,32] = pv:4;
++	f2_29_31_pair[32,32] = pv(4);
+ }
+ 
+ # madd.mul4.u.prr: {r} += {s} *|*|*|* {t} (u)
+@@ -3556,14 +3596,19 @@
+ # ld.d.sp.l: {r} = d[sp{+n}]
+ :^f2_29_31_pair^" = d[sp"^plus_num49^"]" is parallel_phase=1 & group=7 & parallel=0 & f2_0_12=0x9d0 & f2_16_17=0x0 & f2_28_28=0x0 & f2_29_31_pair & plus_num49
+ {
+-	local v:8 = *:8 (sp + plus_num49);
+-	f2_29_31_pair = v;
++	local va:4 = (sp + plus_num49);
++	local vl:4 = *:4 va;
++	local vh:4 = *:4 (va + 4);
++	f2_29_31_pair[0,32] = vl;
++	f2_29_31_pair[32,32] = vh;
+ }
+ 
+ # st.d.sp.l: d[sp{+n}] = {r}
+ :"d[sp"^plus_num49^"] = "^f2_29_31_pair is parallel_phase=1 & group=7 & parallel=0 & f2_0_12=0x9d0 & f2_16_17=0x1 & f2_28_28=0x0 & f2_29_31_pair & plus_num49
+ {
+-	*:8 (sp + plus_num49) = f2_29_31_pair;
++	local va:4 = (sp + plus_num49);
++	*:4 va = f2_29_31_pair[0,32];
++	*:4 (va + 4) = f2_29_31_pair[32,32];
+ }
+ 
+ # ld.w.sp.l: {r} = [sp{+n}]
+@@ -3644,86 +3689,116 @@
+ # ld.d.l: {r} = d[{s}+{n}]
+ :^f2_29_31_pair^" = d["^f2_20_23_gpr^"+"^num52^"]" is parallel_phase=1 & group=7 & parallel=0 & f2_3_12=0x18a & f2_16_17=0x0 & f2_28_28=0x0 & f2_29_31_pair & f2_20_23_gpr & num52
+ {
+-	local v:8 = *:8 (f2_20_23_gpr + num52);
+-	f2_29_31_pair = v;
++	local va:4 = (f2_20_23_gpr + num52);
++	local vl:4 = *:4 va;
++	local vh:4 = *:4 (va + 4);
++	f2_29_31_pair[0,32] = vl;
++	f2_29_31_pair[32,32] = vh;
+ }
+ 
+ # ld.d.pre: {r} = d[++{s}={n}]
+ :^f2_29_31_pair^" = d[++"^f2_20_23_gpr^"="^num52^"]" is parallel_phase=1 & group=7 & parallel=0 & f2_3_12=0x18a & f2_16_17=0x2 & f2_28_28=0x0 & f2_29_31_pair & f2_20_23_gpr & num52
+ {
+ 	f2_20_23_gpr = f2_20_23_gpr + num52;
+-	local v:8 = *:8 f2_20_23_gpr;
+-	f2_29_31_pair = v;
++	local va:4 = f2_20_23_gpr;
++	local vl:4 = *:4 va;
++	local vh:4 = *:4 (va + 4);
++	f2_29_31_pair[0,32] = vl;
++	f2_29_31_pair[32,32] = vh;
+ }
+ 
+ # st.d.l: d[{r}+{n}] = {s}
+ :"d["^f2_20_23_gpr^"+"^num52^"] = "^f2_29_31_pair is parallel_phase=1 & group=7 & parallel=0 & f2_3_12=0x18a & f2_16_17=0x1 & f2_28_28=0x0 & f2_20_23_gpr & num52 & f2_29_31_pair
+ {
+-	*:8 (f2_20_23_gpr + num52) = f2_29_31_pair;
++	local va:4 = (f2_20_23_gpr + num52);
++	*:4 va = f2_29_31_pair[0,32];
++	*:4 (va + 4) = f2_29_31_pair[32,32];
+ }
+ 
+ # st.d.pre: d[++{r}={n}] = {s}
+ :"d[++"^f2_20_23_gpr^"="^num52^"] = "^f2_29_31_pair is parallel_phase=1 & group=7 & parallel=0 & f2_3_12=0x18a & f2_16_17=0x3 & f2_28_28=0x0 & f2_20_23_gpr & num52 & f2_29_31_pair
+ {
+ 	f2_20_23_gpr = f2_20_23_gpr + num52;
+-	*:8 f2_20_23_gpr = f2_29_31_pair;
++	local va:4 = f2_20_23_gpr;
++	*:4 va = f2_29_31_pair[0,32];
++	*:4 (va + 4) = f2_29_31_pair[32,32];
+ }
+ 
+ # ld.d.idx: {r} = d[{s}+{t}]
+ :^f2_29_31_pair^" = d["^f2_20_23_gpr^"+"^f2_24_27_gpr^"]" is parallel_phase=1 & group=7 & parallel=0 & f2_0_12=0xc58 & f2_16_19=0x2 & f2_29_31_pair & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	local v:8 = *:8 (f2_20_23_gpr + f2_24_27_gpr);
+-	f2_29_31_pair = v;
++	local va:4 = (f2_20_23_gpr + f2_24_27_gpr);
++	local vl:4 = *:4 va;
++	local vh:4 = *:4 (va + 4);
++	f2_29_31_pair[0,32] = vl;
++	f2_29_31_pair[32,32] = vh;
+ }
+ 
+ # ld.d.idxs: {r} = d[{s}+{t}<<3]
+ :^f2_29_31_pair^" = d["^f2_20_23_gpr^"+"^f2_24_27_gpr^"<<3]" is parallel_phase=1 & group=7 & parallel=0 & f2_0_12=0xc58 & f2_16_19=0xa & f2_29_31_pair & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	local v:8 = *:8 (f2_20_23_gpr + (f2_24_27_gpr << 3));
+-	f2_29_31_pair = v;
++	local va:4 = (f2_20_23_gpr + (f2_24_27_gpr << 3));
++	local vl:4 = *:4 va;
++	local vh:4 = *:4 (va + 4);
++	f2_29_31_pair[0,32] = vl;
++	f2_29_31_pair[32,32] = vh;
+ }
+ 
+ # st.d.idx: d[{r}+{s}] = {t}
+ :"d["^f2_20_23_gpr^"+"^f2_24_27_gpr^"] = "^f2_29_31_pair is parallel_phase=1 & group=7 & parallel=0 & f2_0_12=0xc58 & f2_16_19=0x3 & f2_20_23_gpr & f2_24_27_gpr & f2_29_31_pair
+ {
+-	*:8 (f2_20_23_gpr + f2_24_27_gpr) = f2_29_31_pair;
++	local va:4 = (f2_20_23_gpr + f2_24_27_gpr);
++	*:4 va = f2_29_31_pair[0,32];
++	*:4 (va + 4) = f2_29_31_pair[32,32];
+ }
+ 
+ # st.d.idxs: d[{r}+{s}<<3] = {t}
+ :"d["^f2_20_23_gpr^"+"^f2_24_27_gpr^"<<3] = "^f2_29_31_pair is parallel_phase=1 & group=7 & parallel=0 & f2_0_12=0xc58 & f2_16_19=0xb & f2_20_23_gpr & f2_24_27_gpr & f2_29_31_pair
+ {
+-	*:8 (f2_20_23_gpr + (f2_24_27_gpr << 3)) = f2_29_31_pair;
++	local va:4 = (f2_20_23_gpr + (f2_24_27_gpr << 3));
++	*:4 va = f2_29_31_pair[0,32];
++	*:4 (va + 4) = f2_29_31_pair[32,32];
+ }
+ 
+ # ld.d.prer: {r} = d[++{s}={t}]
+ :^f2_29_31_pair^" = d[++"^f2_20_23_gpr^"="^f2_24_27_gpr^"]" is parallel_phase=1 & group=7 & parallel=0 & f2_0_12=0xc5c & f2_16_19=0x2 & f2_28_28=0x0 & f2_29_31_pair & f2_20_23_gpr & f2_24_27_gpr
+ {
+ 	f2_20_23_gpr = f2_20_23_gpr + f2_24_27_gpr;
+-	local v:8 = *:8 f2_20_23_gpr;
+-	f2_29_31_pair = v;
++	local va:4 = f2_20_23_gpr;
++	local vl:4 = *:4 va;
++	local vh:4 = *:4 (va + 4);
++	f2_29_31_pair[0,32] = vl;
++	f2_29_31_pair[32,32] = vh;
+ }
+ 
+ # st.d.prer: d[++{r}={s}] = {t}
+ :"d[++"^f2_20_23_gpr^"="^f2_24_27_gpr^"] = "^f2_29_31_pair is parallel_phase=1 & group=7 & parallel=0 & f2_0_12=0xc5c & f2_16_19=0x3 & f2_28_28=0x0 & f2_20_23_gpr & f2_24_27_gpr & f2_29_31_pair
+ {
+ 	f2_20_23_gpr = f2_20_23_gpr + f2_24_27_gpr;
+-	*:8 f2_20_23_gpr = f2_29_31_pair;
++	local va:4 = f2_20_23_gpr;
++	*:4 va = f2_29_31_pair[0,32];
++	*:4 (va + 4) = f2_29_31_pair[32,32];
+ }
+ 
+ # ld.d.pi.l: {r} = d[{s}++={t}]
+ :^f2_29_31_pair^" = d["^f2_20_23_gpr^"++="^f2_24_27_gpr^"]" is parallel_phase=1 & group=7 & parallel=0 & f2_0_12=0xc5e & f2_16_19=0x2 & f2_28_28=0x0 & f2_29_31_pair & f2_20_23_gpr & f2_24_27_gpr
+ {
+ 	local t1:4 = f2_20_23_gpr;
+-	local v:8 = *:8 t1;
++	local va:4 = t1;
++	local vl:4 = *:4 va;
++	local vh:4 = *:4 (va + 4);
+ 	f2_20_23_gpr = f2_20_23_gpr + f2_24_27_gpr;
+-	f2_29_31_pair = v;
++	f2_29_31_pair[0,32] = vl;
++	f2_29_31_pair[32,32] = vh;
+ }
+ 
+ # st.d.pi.l: d[{r}++={s}] = {t}
+ :"d["^f2_20_23_gpr^"++="^f2_24_27_gpr^"] = "^f2_29_31_pair is parallel_phase=1 & group=7 & parallel=0 & f2_0_12=0xc5e & f2_16_19=0x3 & f2_28_28=0x0 & f2_20_23_gpr & f2_24_27_gpr & f2_29_31_pair
+ {
+ 	local t1:4 = f2_20_23_gpr;
+-	*:8 t1 = f2_29_31_pair;
++	local va:4 = t1;
++	*:4 va = f2_29_31_pair[0,32];
++	*:4 (va + 4) = f2_29_31_pair[32,32];
+ 	f2_20_23_gpr = f2_20_23_gpr + f2_24_27_gpr;
+ }
+ 
+@@ -3731,16 +3806,21 @@
+ :^f2_29_31_pair^" = d["^f2_20_23_gpr^"++="^num53^"]" is parallel_phase=1 & group=7 & parallel=0 & f2_3_12=0x18b & f2_16_17=0x0 & f2_28_28=0x0 & f2_29_31_pair & f2_20_23_gpr & num53
+ {
+ 	local t1:4 = f2_20_23_gpr;
+-	local v:8 = *:8 t1;
++	local va:4 = t1;
++	local vl:4 = *:4 va;
++	local vh:4 = *:4 (va + 4);
+ 	f2_20_23_gpr = f2_20_23_gpr + num53;
+-	f2_29_31_pair = v;
++	f2_29_31_pair[0,32] = vl;
++	f2_29_31_pair[32,32] = vh;
+ }
+ 
+ # st.d.pin.l: d[{r}++={n}] = {s}
+ :"d["^f2_20_23_gpr^"++="^num52^"] = "^f2_29_31_pair is parallel_phase=1 & group=7 & parallel=0 & f2_3_12=0x18b & f2_16_17=0x1 & f2_28_28=0x0 & f2_20_23_gpr & num52 & f2_29_31_pair
+ {
+ 	local t1:4 = f2_20_23_gpr;
+-	*:8 t1 = f2_29_31_pair;
++	local va:4 = t1;
++	*:4 va = f2_29_31_pair[0,32];
++	*:4 (va + 4) = f2_29_31_pair[32,32];
+ 	f2_20_23_gpr = f2_20_23_gpr + num52;
+ }
+ 
+@@ -4298,6 +4378,8 @@
+ 	r15 = *:4 sp;
+ 	sp = sp + 4;
+ 	<skip15>
++	rets = *:4 sp;
++	sp = sp + 4;
+ }
+ 
+ # pop.rmask: {{{n}}} = [sp++]
+@@ -4438,11 +4520,16 @@
+ 	r15 = *:4 sp;
+ 	sp = sp + 4;
+ 	<skip15>
++	local t:4 = *:4 sp;
++	sp = sp + 4;
++	return [t];
+ }
+ 
+ # push.rets_rmask: [--sp] = {{{n}}}
+ :"[--sp] = {"^rmask56^"}" is parallel_phase=1 & group=7 & parallel=0 & f2_0_12=0x8d9 & rmask56
+ {
++	sp = sp - 4;
++	*:4 sp = rets;
+ 	local m:4 = rmask56;
+ 	if (((m >> 15) & 1) == 0) goto <skip15>;
+ 	sp = sp - 4;
+@@ -5945,7 +6032,7 @@
+ # ftoi.trunc.rr: {r} = ftoi({s}) (trunc)
+ :^f2_28_31_gpr^" = ftoi("^f2_24_27_gpr^") (trunc)" is parallel_phase=1 & group=7 & f2_0_11=0x53f & f2_16_23=0x1f & f2_28_31_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_ftoi_trunc_rr(f2_28_31_gpr, f2_24_27_gpr);
++	f2_28_31_gpr = trunc(f2_24_27_gpr);
+ }
+ 
+ # ftoi.ceil.rr: {r} = ftoi({s}) (ceil)
+@@ -5957,7 +6044,7 @@
+ # ftoi.floor.rr: {r} = ftoi({s}) (floor)
+ :^f2_28_31_gpr^" = ftoi("^f2_24_27_gpr^") (floor)" is parallel_phase=1 & group=7 & f2_0_11=0x53f & f2_16_23=0x3f & f2_28_31_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_ftoi_floor_rr(f2_28_31_gpr, f2_24_27_gpr);
++	f2_28_31_gpr = trunc(floor(f2_24_27_gpr));
+ }
+ 
+ # ftou.even.rr: {r} = ftou({s}) (even)
+@@ -5969,7 +6056,8 @@
+ # ftou.trunc.rr: {r} = ftou({s}) (trunc)
+ :^f2_28_31_gpr^" = ftou("^f2_24_27_gpr^") (trunc)" is parallel_phase=1 & group=7 & f2_0_11=0x53f & f2_16_23=0x5f & f2_28_31_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_ftou_trunc_rr(f2_28_31_gpr, f2_24_27_gpr);
++	local w:8 = trunc(f2_24_27_gpr);
++	f2_28_31_gpr = w:4;
+ }
+ 
+ # ftou.ceil.rr: {r} = ftou({s}) (ceil)
+@@ -5987,13 +6075,14 @@
+ # itof.rr: {r} = itof({s})
+ :^f2_28_31_gpr^" = itof("^f2_24_27_gpr^")" is parallel_phase=1 & group=7 & f2_0_11=0x53f & f2_16_23=0x8f & f2_28_31_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_itof_rr(f2_28_31_gpr, f2_24_27_gpr);
++	f2_28_31_gpr = int2float(f2_24_27_gpr);
+ }
+ 
+ # utof.rr: {r} = utof({s})
+ :^f2_28_31_gpr^" = utof("^f2_24_27_gpr^")" is parallel_phase=1 & group=7 & f2_0_11=0x53f & f2_16_23=0x9f & f2_28_31_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_utof_rr(f2_28_31_gpr, f2_24_27_gpr);
++	local u:8 = zext(f2_24_27_gpr);
++	f2_28_31_gpr = int2float(u);
+ }
+ 
+ # ftof.half.rr: {r}.l = ftof({s})
+@@ -6035,49 +6124,59 @@
+ # add.f.rrr: {r} = {s} + {t} (f)
+ :^f2_28_31_gpr^" = "^f2_20_23_gpr^" + "^f2_24_27_gpr^" (f)" is parallel_phase=1 & group=7 & f2_0_11=0x53f & f2_16_19=0x0 & f2_28_31_gpr & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_add_f_rrr(f2_28_31_gpr, f2_20_23_gpr, f2_24_27_gpr);
++	f2_28_31_gpr = f2_20_23_gpr f+ f2_24_27_gpr;
+ }
+ 
+ # sub.f.rrr: {r} = {s} - {t} (f)
+ :^f2_28_31_gpr^" = "^f2_20_23_gpr^" - "^f2_24_27_gpr^" (f)" is parallel_phase=1 & group=7 & f2_0_11=0x53f & f2_16_19=0x1 & f2_28_31_gpr & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_sub_f_rrr(f2_28_31_gpr, f2_20_23_gpr, f2_24_27_gpr);
++	f2_28_31_gpr = f2_20_23_gpr f- f2_24_27_gpr;
+ }
+ 
+ # mul.f.rrr: {r} = {s} * {t} (f)
+ :^f2_28_31_gpr^" = "^f2_20_23_gpr^" * "^f2_24_27_gpr^" (f)" is parallel_phase=1 & group=7 & f2_0_11=0x53f & f2_16_19=0x2 & f2_28_31_gpr & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_mul_f_rrr(f2_28_31_gpr, f2_20_23_gpr, f2_24_27_gpr);
++	f2_28_31_gpr = f2_20_23_gpr f* f2_24_27_gpr;
+ }
+ 
+ # div.f.rrr: {r} = {s} / {t} (f)
+ :^f2_28_31_gpr^" = "^f2_20_23_gpr^" / "^f2_24_27_gpr^" (f)" is parallel_phase=1 & group=7 & f2_0_11=0x53f & f2_16_19=0x3 & f2_28_31_gpr & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_div_f_rrr(f2_28_31_gpr, f2_20_23_gpr, f2_24_27_gpr);
++	f2_28_31_gpr = f2_20_23_gpr f/ f2_24_27_gpr;
+ }
+ 
+ # fmin.rrr: {r} = fmin({s}, {t})
+ :^f2_28_31_gpr^" = fmin("^f2_20_23_gpr^", "^f2_24_27_gpr^")" is parallel_phase=1 & group=7 & f2_0_11=0x53f & f2_16_19=0x5 & f2_28_31_gpr & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_fmin_rrr(f2_28_31_gpr, f2_20_23_gpr, f2_24_27_gpr);
++	local a:4 = f2_20_23_gpr;
++	local b:4 = f2_24_27_gpr;
++	f2_28_31_gpr = a;
++	if (a f< b) goto <done>;
++	f2_28_31_gpr = b;
++	<done>
+ }
+ 
+ # fmax.rrr: {r} = fmax({s}, {t})
+ :^f2_28_31_gpr^" = fmax("^f2_20_23_gpr^", "^f2_24_27_gpr^")" is parallel_phase=1 & group=7 & f2_0_11=0x53f & f2_16_19=0x6 & f2_28_31_gpr & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_fmax_rrr(f2_28_31_gpr, f2_20_23_gpr, f2_24_27_gpr);
++	local a:4 = f2_20_23_gpr;
++	local b:4 = f2_24_27_gpr;
++	f2_28_31_gpr = a;
++	if (a f> b) goto <done>;
++	f2_28_31_gpr = b;
++	<done>
+ }
+ 
+ # madd.f.rrr: {r} += {s} * {t} (f)
+ :^f2_28_31_gpr^" += "^f2_20_23_gpr^" * "^f2_24_27_gpr^" (f)" is parallel_phase=1 & group=7 & f2_0_11=0x53f & f2_16_19=0x7 & f2_28_31_gpr & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_madd_f_rrr(f2_28_31_gpr, f2_20_23_gpr, f2_24_27_gpr);
++	f2_28_31_gpr = f2_28_31_gpr f+ (f2_20_23_gpr f* f2_24_27_gpr);
+ }
+ 
+ # msub.f.rrr: {r} -= {s} * {t} (f)
+ :^f2_28_31_gpr^" -= "^f2_20_23_gpr^" * "^f2_24_27_gpr^" (f)" is parallel_phase=1 & group=7 & f2_0_11=0x53f & f2_16_19=0x8 & f2_28_31_gpr & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_msub_f_rrr(f2_28_31_gpr, f2_20_23_gpr, f2_24_27_gpr);
++	f2_28_31_gpr = f2_28_31_gpr f- (f2_20_23_gpr f* f2_24_27_gpr);
+ }
+ 
+ # sat8.u.rhrh: {r}{n} = sat8({s}{m}) (u)
+@@ -6101,7 +6200,15 @@
+ # sat16.s.rr: {r} = sat16({s}) (s)
+ :^f2_28_31_gpr^" = sat16("^f2_24_27_gpr^") (s)" is parallel_phase=1 & group=7 & f2_2_11=0x1e & f2_16_23=0x1 & f2_28_31_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_sat16_s_rr(f2_28_31_gpr, f2_24_27_gpr);
++	local a:4 = f2_24_27_gpr;
++	f2_28_31_gpr = a;
++	if (a s<= 32767) goto <lo>;
++	f2_28_31_gpr = 32767;
++	goto <done>;
++	<lo>
++	if (a s>= -32768) goto <done>;
++	f2_28_31_gpr = -32768;
++	<done>
+ }
+ 
+ # xchg.rrr.sat: {r} = {s} >< {t} (sat)
+@@ -6437,7 +6544,11 @@
+ # abs.rr: {r} = abs({s})
+ :^f2_28_31_gpr^" = abs("^f2_24_27_gpr^")" is parallel_phase=1 & group=7 & f2_1_11=0x218 & f2_28_31_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_abs_rr(f2_28_31_gpr, f2_24_27_gpr);
++	local a:4 = f2_24_27_gpr;
++	f2_28_31_gpr = a;
++	if (a s>= 0) goto <done>;
++	f2_28_31_gpr = -a;
++	<done>
+ }
+ 
+ # negs.rr: {r} = negs({s})
+@@ -6449,25 +6560,45 @@
+ # umax.rrr: {r} = umax({s}, {t})
+ :^f2_28_31_gpr^" = umax("^f2_20_23_gpr^", "^f2_24_27_gpr^")" is parallel_phase=1 & group=7 & f2_0_0=0x0 & f2_2_11=0x10d & f2_16_16=0x0 & f2_28_31_gpr & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_umax_rrr(f2_28_31_gpr, f2_20_23_gpr, f2_24_27_gpr);
++	local a:4 = f2_20_23_gpr;
++	local b:4 = f2_24_27_gpr;
++	f2_28_31_gpr = a;
++	if (a > b) goto <done>;
++	f2_28_31_gpr = b;
++	<done>
+ }
+ 
+ # smax.rrr: {r} = smax({s}, {t})
+ :^f2_28_31_gpr^" = smax("^f2_20_23_gpr^", "^f2_24_27_gpr^")" is parallel_phase=1 & group=7 & f2_0_0=0x0 & f2_2_11=0x10d & f2_16_16=0x1 & f2_28_31_gpr & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_smax_rrr(f2_28_31_gpr, f2_20_23_gpr, f2_24_27_gpr);
++	local a:4 = f2_20_23_gpr;
++	local b:4 = f2_24_27_gpr;
++	f2_28_31_gpr = a;
++	if (a s> b) goto <done>;
++	f2_28_31_gpr = b;
++	<done>
+ }
+ 
+ # umin.rrr: {r} = umin({s}, {t})
+ :^f2_28_31_gpr^" = umin("^f2_20_23_gpr^", "^f2_24_27_gpr^")" is parallel_phase=1 & group=7 & f2_0_0=0x1 & f2_2_11=0x10d & f2_16_16=0x0 & f2_28_31_gpr & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_umin_rrr(f2_28_31_gpr, f2_20_23_gpr, f2_24_27_gpr);
++	local a:4 = f2_20_23_gpr;
++	local b:4 = f2_24_27_gpr;
++	f2_28_31_gpr = a;
++	if (a < b) goto <done>;
++	f2_28_31_gpr = b;
++	<done>
+ }
+ 
+ # smin.rrr: {r} = smin({s}, {t})
+ :^f2_28_31_gpr^" = smin("^f2_20_23_gpr^", "^f2_24_27_gpr^")" is parallel_phase=1 & group=7 & f2_0_0=0x1 & f2_2_11=0x10d & f2_16_16=0x1 & f2_28_31_gpr & f2_20_23_gpr & f2_24_27_gpr
+ {
+-	f2_28_31_gpr = pi32v2_smin_rrr(f2_28_31_gpr, f2_20_23_gpr, f2_24_27_gpr);
++	local a:4 = f2_20_23_gpr;
++	local b:4 = f2_24_27_gpr;
++	f2_28_31_gpr = a;
++	if (a s< b) goto <done>;
++	f2_28_31_gpr = b;
++	<done>
+ }
+ 
+ # add.rrre: {r} = {s} + {t} {n}
+diff --git a/data/languages/q32s.cspec b/data/languages/q32s.cspec
+--- a/data/languages/q32s.cspec
++++ b/data/languages/q32s.cspec
+@@ -32,19 +32,25 @@
+   </returnaddress>
+ 
+   <default_proto>
+-    <prototype name="__stdcall" extrapop="0" stackshift="0" strategy="register">
++    <prototype name="__stdcall" extrapop="0" stackshift="0">
+       <input>
+-        <pentry minsize="1" maxsize="4">
++        <pentry minsize="1" maxsize="4" extension="inttype">
+           <register name="r0" />
+         </pentry>
+-        <pentry minsize="1" maxsize="4">
++        <pentry minsize="1" maxsize="4" extension="inttype">
+           <register name="r1" />
+         </pentry>
+-        <pentry minsize="1" maxsize="4">
++        <pentry minsize="1" maxsize="4" extension="inttype">
+           <register name="r2" />
+         </pentry>
+-        <pentry minsize="1" maxsize="4">
++        <pentry minsize="1" maxsize="4" extension="inttype">
+           <register name="r3" />
++        </pentry>
++        <pentry minsize="5" maxsize="8">
++          <addr space="join" piece1="r1" piece2="r0" />
++        </pentry>
++        <pentry minsize="5" maxsize="8">
++          <addr space="join" piece1="r3" piece2="r2" />
+         </pentry>
+         <pentry minsize="1" maxsize="500" align="4">
+           <addr offset="0" space="stack" />
+@@ -67,8 +73,13 @@
+         <register name="sp"/>
+       </unaffected>
+ 
++      <killedbycall>
++        <register name="rets"/>
++        <register name="psr"/>
++      </killedbycall>
++
+       <output>
+-        <pentry minsize="1" maxsize="4">
++        <pentry minsize="1" maxsize="4" extension="inttype">
+           <register name="r0" />
+         </pentry>
+         <pentry minsize="5" maxsize="8">
+@@ -77,4 +88,90 @@
+       </output>
+     </prototype>
+   </default_proto>
++
++  <!-- log_with_level(level, tag, format, ...): the tag (r1) is never read and the callers do not set it. -->
++  <prototype name="__logcall" extrapop="0" stackshift="0">
++    <input>
++      <pentry minsize="1" maxsize="4" extension="inttype"><register name="r0"/></pentry>
++      <pentry minsize="1" maxsize="4" extension="inttype"><register name="r2"/></pentry>
++      <pentry minsize="1" maxsize="4" extension="inttype"><register name="r3"/></pentry>
++      <pentry minsize="1" maxsize="500" align="4"><addr offset="0" space="stack"/></pentry>
++    </input>
++    <output>
++      <pentry minsize="1" maxsize="4" extension="inttype"><register name="r0"/></pentry>
++    </output>
++    <unaffected>
++      <register name="r4"/>
++      <register name="r5"/>
++      <register name="r6"/>
++      <register name="r7"/>
++      <register name="r8"/>
++      <register name="r9"/>
++      <register name="r10"/>
++      <register name="r11"/>
++      <register name="r12"/>
++      <register name="r13"/>
++      <register name="r14"/>
++      <register name="r15"/>
++      <register name="sp"/>
++    </unaffected>
++  </prototype>
++
++  <!-- Functions that never write r1: the compiler keeps values there across the call (naming/call_facts_r*.csv). -->
++    <prototype name="__keepr1" extrapop="0" stackshift="0">
++      <input>
++        <pentry minsize="1" maxsize="4" extension="inttype">
++          <register name="r0" />
++        </pentry>
++        <pentry minsize="1" maxsize="4" extension="inttype">
++          <register name="r1" />
++        </pentry>
++        <pentry minsize="1" maxsize="4" extension="inttype">
++          <register name="r2" />
++        </pentry>
++        <pentry minsize="1" maxsize="4" extension="inttype">
++          <register name="r3" />
++        </pentry>
++        <pentry minsize="5" maxsize="8">
++          <addr space="join" piece1="r1" piece2="r0" />
++        </pentry>
++        <pentry minsize="5" maxsize="8">
++          <addr space="join" piece1="r3" piece2="r2" />
++        </pentry>
++        <pentry minsize="1" maxsize="500" align="4">
++          <addr offset="0" space="stack" />
++        </pentry>
++      </input>
++
++      <unaffected>
++        <register name="r1"/>
++        <register name="r4"/>
++        <register name="r5"/>
++        <register name="r6"/>
++        <register name="r7"/>
++        <register name="r8"/>
++        <register name="r9"/>
++        <register name="r10"/>
++        <register name="r11"/>
++        <register name="r12"/>
++        <register name="r13"/>
++        <register name="r14"/>
++        <register name="r15"/>
++        <register name="sp"/>
++      </unaffected>
++
++      <killedbycall>
++        <register name="rets"/>
++        <register name="psr"/>
++      </killedbycall>
++
++      <output>
++        <pentry minsize="1" maxsize="4" extension="inttype">
++          <register name="r0" />
++        </pentry>
++        <pentry minsize="5" maxsize="8">
++          <addr space="join" piece1="r1" piece2="r0" />
++        </pentry>
++      </output>
++    </prototype>
+ </compiler_spec>
+diff --git a/data/languages/q32s_gen.sinc b/data/languages/q32s_gen.sinc
+--- a/data/languages/q32s_gen.sinc
++++ b/data/languages/q32s_gen.sinc
+@@ -629,7 +629,7 @@
+ num25: res is f4_16_22 & f4_23_27=29 [ res = (((((128 | f4_16_22) << 8) | ((128 | f4_16_22) << 24))) & 0xffffffff) + 0; ] { local v:4 = res; export v; }
+ num25: res is f4_16_22 & f4_23_27=30 [ res = ((((0 | f4_16_22) | ((0 | f4_16_22) << 8) | ((0 | f4_16_22) << 16) | ((0 | f4_16_22) << 24))) & 0xffffffff) + 0; ] { local v:4 = res; export v; }
+ num25: res is f4_16_22 & f4_23_27=31 [ res = ((((128 | f4_16_22) | ((128 | f4_16_22) << 8) | ((128 | f4_16_22) << 16) | ((128 | f4_16_22) << 24))) & 0xffffffff) + 0; ] { local v:4 = res; export v; }
+-tgt26: res is f4_0_5_s & f4_16_31 [ res = (inst_next + ((f4_0_5_s * 131072) + (f4_16_31 * 2))) + 0; ] { export *:4 res; }
++tgt26: res is f4_0_5_s & f4_16_31 [ res = ((inst_next + ((f4_0_5_s * 131072) + (f4_16_31 * 2))) & 0x1ffffff) + 0; ] { export *:4 res; }
+ num27: res is f4_0_4=0 [ res = (1) + 0; ] { local v:4 = res; export v; }
+ num27: res is f4_0_4=1 [ res = (2) + 0; ] { local v:4 = res; export v; }
+ num27: res is f4_0_4=2 [ res = (4) + 0; ] { local v:4 = res; export v; }
