@@ -92,6 +92,33 @@ Um nome errado atrapalha mais do que nome nenhum, porque engana quem lê depois.
 confiança, um script recusava as que não batiam com o código, e as mais fracas ficaram de fora. Os scripts também precisaram de
 conferência. Um deles apagava parâmetros sem avisar, e isso só apareceu quando as funções foram comparadas antes e depois.
 
+A diferença aparece em um trecho do controle. No começo, o Ghidra o mostrava assim:
+
+```c
+uVar1 = Ram001e5044;
+if (((uVar1 & 0x40) == 0) && ((bRam000063d8 & 1) != 0)) {
+  bRam000063d8 = 0;
+  FUN_01e22b7a(&UNK_01e50a64,0);
+  FUN_01e358ba(2);
+}
+return uVar3;
+```
+
+Depois das correções e dos nomes, ele ficou assim:
+
+```c
+portb_input = JL_PORTB.IN;
+if (((portb_input & 0x40) == 0) && ((g_usb_battery_connection_flags & 1) != 0)) {
+  g_usb_battery_connection_flags = 0;
+  ctrl_log_printf("on_battery_evt=%d",0);
+  gamepad_set_application_state(2);
+}
+return battery_event;
+```
+
+Agora dá para entender o que ele faz. `JL_PORTB.IN` lê os pinos do chip, e um deles indica se o cabo está conectado. Quando o cabo sai, o
+controle anota isso no log e entra em repouso.
+
 ## O que estava escondido
 
 A leitura também revelou algumas coisas sobre o aparelho. Elas vêm do código e ainda não foram medidas na prática.

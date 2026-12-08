@@ -37,9 +37,9 @@ flowchart LR
 | [`ghidra/`](ghidra) | Correções do módulo JieLi e os scripts de análise |
 | [`symbols/`](symbols) | Nomes de funções, parâmetros e dados, por endereço |
 
-Não há firmware nem código decompilado neste repositório. Para usar os nomes, é preciso ter a sua própria cópia do firmware (dongle
-V16, controle V70). Os nomes são interpretações, feitas sem acesso ao código-fonte, e servem para ler o firmware, não para
-recompilá-lo.
+Não há firmware neste repositório, e o único código decompilado é um trecho curto no estudo de caso. Para usar os nomes, é preciso ter a sua
+própria cópia do firmware (dongle V16, controle V70). Os nomes são interpretações, feitas sem acesso ao código-fonte, e servem para ler o
+firmware, não para recompilá-lo.
 
 ## Créditos
 

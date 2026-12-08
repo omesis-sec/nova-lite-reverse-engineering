@@ -91,6 +91,33 @@ A wrong name does more harm than no name, because it misleads the next reader. S
 level, a script rejected the ones that did not match the code, and the weakest were left out. The scripts needed checking too. One of them
 was deleting parameters without warning, which only showed up when the functions were compared before and after.
 
+The difference shows in a small piece of the controller's code. At first, Ghidra displayed it like this:
+
+```c
+uVar1 = Ram001e5044;
+if (((uVar1 & 0x40) == 0) && ((bRam000063d8 & 1) != 0)) {
+  bRam000063d8 = 0;
+  FUN_01e22b7a(&UNK_01e50a64,0);
+  FUN_01e358ba(2);
+}
+return uVar3;
+```
+
+After the fixes and the names, it became this:
+
+```c
+portb_input = JL_PORTB.IN;
+if (((portb_input & 0x40) == 0) && ((g_usb_battery_connection_flags & 1) != 0)) {
+  g_usb_battery_connection_flags = 0;
+  ctrl_log_printf("on_battery_evt=%d",0);
+  gamepad_set_application_state(2);
+}
+return battery_event;
+```
+
+Now it can be read. `JL_PORTB.IN` reads the chip's pins, and one of them shows whether the cable is connected. When the cable comes out, the
+controller notes it in the log and goes to sleep.
+
 ## What was hidden
 
 Reading the code also revealed a few things about the device. They have not been measured in practice yet.
