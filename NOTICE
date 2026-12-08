@@ -1,0 +1,26 @@
+nova-lite-reverse-engineering
+
+This project builds on the work of others:
+
+- JieLi processor module for Ghidra (Apache-2.0)
+  Andrey Grigoryev (kagaimiq): https://github.com/kagaimiq/ghidra-jieli
+  Damien Cauquil (virtualabs), Quarkslab: https://github.com/quarkslab/ghidra-jieli
+  aleph-void, "ghidra-rare" branch: https://github.com/aleph-void/AV-Ghidra-SLEIGH-JieLi-PI32
+  ghidra/module-patch/jieli-module-fixes.patch modifies files of this module and contains excerpts of them.
+
+- pi32v2 instruction table (CC0-1.0)
+  Julius Vitkauskas: https://github.com/jvitkauskas/pi32v2-isa
+  The module above is generated from it.
+
+- JieLi AC63 Bluetooth SDK (Apache-2.0)
+  https://github.com/Jieli-Tech/fw-AC63_BT_SDK
+  Source of part of the function and parameter names in symbols/.
+
+- JieLi documentation and tools by kagaimiq
+  https://kagaimiq.github.io/jielie/
+  https://github.com/kagaimiq/jl-misctools
+
+- Ghidra (Apache-2.0)
+  https://github.com/NationalSecurityAgency/ghidra
+
+GameSir, Nova Lite and JieLi are names of their respective owners. This project is not affiliated with them.

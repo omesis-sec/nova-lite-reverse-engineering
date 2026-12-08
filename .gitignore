@@ -1,0 +1,12 @@
+# Firmware, dumps and decompiler output never belong here
+*.ufw
+*.bin
+*.fw
+*.gpr
+*.rep/
+*.gzf
+*.sla
+decomp_all.c
+out*/
+*.log
+__pycache__/
