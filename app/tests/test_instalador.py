@@ -205,6 +205,27 @@ def test_needs_the_confirmation(qapp, wizard):
     assert w.currentId() == ui.PAGE_CONNECT
 
 
+def copies(tmp_path):
+    return list((tmp_path / "data" / "gravacoes").glob("*.ufw"))
+
+
+def test_copies_of_the_firmware_are_removed(qapp, wizard, tmp_path):
+    folder = tmp_path / "data" / "gravacoes"
+    folder.mkdir(parents=True)
+    (folder / "old.ufw").write_bytes(b"left by an older version")
+    (folder / "old.jsonl").write_text("the log stays")
+    w = wizard([Cancelled("no"), {"state": "writing"}, {"state": "done"}])
+    assert not copies(tmp_path) and (folder / "old.jsonl").exists()
+    to_write(w, qapp)
+    assert not copies(tmp_path)             # permission denied
+    page = w.page(ui.PAGE_WRITE)
+    page._start()
+    page._poll()
+    assert len(copies(tmp_path)) == 1       # still being written
+    page._poll()
+    assert page.done and not copies(tmp_path)
+
+
 def test_success(qapp, wizard, monkeypatch):
     warned = []
     monkeypatch.setattr(ui.dialogs, "warn", lambda *a: warned.append(a))

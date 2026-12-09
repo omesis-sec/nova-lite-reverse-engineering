@@ -450,6 +450,16 @@ class WritePage(Page):
         self.job = None
         self.done = False
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        self._remove_copies()
+
+    @staticmethod
+    def _remove_copies():
+        """The firmware is only on the disk for the elevated process to read it. Only the logs stay."""
+        for copy in (data_dir() / "gravacoes").glob("*.ufw"):
+            try:
+                copy.unlink()
+            except OSError:         # in use: the next time
+                pass
 
     @staticmethod
     def _open_log():
@@ -485,6 +495,7 @@ class WritePage(Page):
             job = self.job_factory(ufw, self.wizard().page(PAGE_PREPARE).dll, events)
             job.start()
         except (Cancelled, OSError) as e:
+            self._remove_copies()
             self._stopped("error", str(e), retry=True)
             return
         self.job = job
@@ -514,6 +525,7 @@ class WritePage(Page):
                     "ele costuma voltar sozinho ao modo de atualização."))
         if self.job.finished:
             self.timer.stop()
+            self._remove_copies()
 
     def _warn(self, *what):
         self.notice.set(*what)

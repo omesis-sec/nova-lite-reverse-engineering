@@ -16,12 +16,16 @@ ESTIMATE_EVERY, HEALTH_EVERY = 60, 1800
 RECORD_EVERY = 25       # seconds, while the battery does not change
 
 
+CRITICAL = 5            # percent
+
+
 class Alerts:
-    """When to warn. Low battery warns once per discharge, again only after charging or climbing 5 points."""
+    """When to warn. Low battery warns at the chosen level and again at CRITICAL, once per discharge. A new one starts after
+    charging or climbing 5 points."""
 
     def __init__(self, threshold=15, low_enabled=True, full_enabled=False):
         self.threshold, self.low_enabled, self.full_enabled = threshold, low_enabled, full_enabled
-        self._armed = True
+        self._warned = None         # the lowest level already warned about
         self._was_charging = False
 
     def update(self, battery):
@@ -29,11 +33,14 @@ class Alerts:
             return []
         notices = []
         if battery.charging or battery.percent >= self.threshold + 5:
-            self._armed = True
-        elif battery.percent <= self.threshold and self._armed:
-            self._armed = False
-            if self.low_enabled:
-                notices.append(tr("Bateria baixa: {percent}%", percent=battery.percent))
+            self._warned = None
+        elif battery.percent <= self.threshold:
+            level = CRITICAL if battery.percent <= CRITICAL else self.threshold
+            if self._warned is None or level < self._warned:
+                self._warned = level
+                if self.low_enabled:
+                    notices.append(tr("Bateria quase no fim: {level}", level=battery.text) if level == CRITICAL else
+                                   tr("Bateria baixa: {level}", level=battery.text))
         if self._was_charging and not battery.charging and battery.percent == 100 and self.full_enabled:
             notices.append(tr("Carga completa"))
         self._was_charging = battery.charging

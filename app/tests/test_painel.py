@@ -1,4 +1,5 @@
 import time
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
@@ -14,11 +15,13 @@ from novalite.device.dongle import ORIGINAL, PATCHED, Status
 from novalite.ui_painel import chart as charts
 from novalite.ui_painel.app import Window
 from novalite.ui_painel.controller import Alerts
-from novalite.ui_painel.icons import battery_icon, tooltip
+from novalite.ui_painel.icons import battery_icon, number, number_icon, tooltip
 from novalite.ui_painel.pages import battery as page
+from novalite.ui_painel.pages import settings as settings_page
 from novalite.ui_painel.pages.device import device_rows
 from novalite.ui_painel.pages.tester import TesterPage as PadPage
 from novalite.ui_painel.poller import Poller
+from novalite.ui_painel.updates import AVAILABLE, FAILED, LATEST, PAGE, Updates, is_newer, latest
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -48,6 +51,19 @@ def test_low_battery_warns_once_per_discharge():
 @pytest.mark.parametrize("between", [(14, True), (20, False)])
 def test_low_battery_rearms(between):
     assert len(feed(Alerts(), (15, False), between, (15, False))) == 2
+
+
+def test_almost_empty_warns_again():
+    assert feed(Alerts(), (15, False), (6, False), (5, False), (4, False)) == ["Bateria baixa: 15%", "Bateria quase no fim: 5%"]
+    assert feed(Alerts(), (30, False), (3, False), (10, False)) == ["Bateria quase no fim: 3%"]
+    assert feed(Alerts(threshold=5), (6, False), (5, False), (4, False)) == ["Bateria quase no fim: 5%"]
+    assert feed(Alerts(low_enabled=False), (15, False), (4, False)) == []
+
+
+def test_low_battery_by_bluetooth_tells_the_range():
+    alerts = Alerts()
+    levels = [n for percent in (20, 10, 0) for n in alerts.update(Battery(percent, False, exact=False))]
+    assert levels == ["Bateria baixa: 10–19%", "Bateria quase no fim: 0–9%"]
 
 
 def test_controller_turned_off_does_not_rearm():
@@ -94,7 +110,10 @@ def test_texts():
     assert page.estimate_text(Status(False), Remaining(15600, "high")) == ""     # an old estimate is not shown
     assert page.health_text(Health("collecting", 2, None, None, None)) == "Coletando dados: 2 de 4 descargas completas"
     assert "85% da referência" in page.health_text(Health("ok", 5, 18000, 15300, 0.85))
-    assert tooltip(Status(True, battery=Battery(59, True))) == "Nova Lite: 59% (carregando)"
+    assert tooltip(Status(True, battery=Battery(59, True)), Remaining(15600, "high")) == "Nova Lite: 59% (carregando)"
+    assert tooltip(ON, Remaining(15600, "high")) == "Nova Lite: 59%\nCerca de 4 h 20 min restantes"
+    assert tooltip(ON) == "Nova Lite: 59%"
+    assert tooltip(Status(False, battery=Battery(60, False, False)), Remaining(15600, "high")) == "Nova Lite: 60–69%"
     assert {name: value for name, value, _ in device_rows(ON)} == {"Firmware": "V16", "Patch de bateria": "Instalado",
                                      "Modo USB": "XInput", "Identificação USB": "045E:028E"}
     assert device_rows(Status(False)) == [] == device_rows(None)
@@ -104,6 +123,16 @@ def test_texts():
 @pytest.mark.parametrize("battery", [None, Battery(0, False), Battery(59, True), Battery(100, False)])
 def test_icons(size, battery):
     assert not battery_icon(battery).pixmap(size, size).isNull()
+
+
+@pytest.mark.parametrize("battery, text", [(Battery(59, False), "59"), (Battery(100, False), "100"), (Battery(0, False), "0"),
+                                           (Battery(60, False, False), "60+"), (Battery(0, False, False), "<10"),
+                                           (Battery(100, False, False), "100")])
+def test_number_icon(battery, text):
+    assert number(battery) == text
+    for size in (16, 32):
+        for light in (True, False):
+            assert not number_icon(battery, light).pixmap(size, size).isNull()
 
 
 @pytest.mark.parametrize("days", [1, 7, 30])
@@ -209,6 +238,62 @@ class NoRegistry:
         raise AssertionError("unexpected registry write")
 
 
+class FakeRegistry:
+    """The only value of the only key that the program uses."""
+    HKEY_CURRENT_USER = REG_SZ = None
+
+    def __init__(self, value=None, locked=False):
+        self.value, self.locked = value, locked
+
+    def OpenKey(self, *_):
+        return nullcontext()
+
+    def CreateKey(self, *_):
+        if self.locked:
+            raise PermissionError
+        return nullcontext()
+
+    def QueryValueEx(self, *_):
+        if self.value is None:
+            raise FileNotFoundError
+        return self.value, 1
+
+    def SetValueEx(self, *args):
+        self.value = args[-1]
+
+    def DeleteValue(self, *_):
+        self.value = None
+
+
+OLD, NEW = '"C:/old/NovaLite.exe" --tray', '"C:/new/NovaLite.exe" --tray'
+
+
+@pytest.mark.parametrize("frozen, before, locked, after", (
+    (True, OLD, False, NEW),            # updated to another folder
+    (True, NEW, False, NEW),
+    (True, None, False, None),          # never turned on by itself
+    (True, OLD, True, OLD),             # Windows refuses: the program still opens
+    (False, OLD, False, OLD),           # running from source
+))
+def test_start_with_windows_follows_the_new_version(monkeypatch, frozen, before, locked, after):
+    registry = FakeRegistry(before, locked)
+    monkeypatch.setattr(settings_page, "winreg", registry)
+    monkeypatch.setattr(settings_page, "sys", SimpleNamespace(frozen=frozen, executable="C:/new/NovaLite.exe"))
+    settings_page.Startup().follow()
+    assert registry.value == after
+
+
+def test_start_with_windows_on_and_off(monkeypatch):
+    registry = FakeRegistry()
+    monkeypatch.setattr(settings_page, "winreg", registry)
+    monkeypatch.setattr(settings_page, "sys", SimpleNamespace(frozen=True, executable="C:/new/NovaLite.exe"))
+    startup = settings_page.Startup()
+    startup.set_enabled(True)
+    assert registry.value == NEW and startup.enabled()
+    startup.set_enabled(False)
+    assert registry.value is None and not startup.enabled()
+
+
 def test_window(tmp_path):
     api = FakeXinput()
     w = Window(tmp_path, reader=lambda: ON, xinput_api=api, startup=NoRegistry())
@@ -301,6 +386,52 @@ def test_theme_choice_is_kept(window):
     assert window.settings.value("theme") == "system"
 
 
+def test_number_near_the_clock(window):
+    wait(lambda: window.status == ON)
+    drawn = window.tray.icon().cacheKey()
+    window.preferences.icon.group.button(1).click()
+    assert window.settings.value("tray_number", type=bool) and window.tray.icon().cacheKey() != drawn
+    window.set_status(Status(False))        # nothing to count
+    window._rebuild()
+    assert window.preferences.icon.value() is True
+
+
+def test_latest_version():
+    def opened(address):
+        return lambda url, timeout: nullcontext(SimpleNamespace(geturl=lambda: address))
+    assert latest(opened(PAGE.replace("latest", "tag/v0.10.1"))) == "0.10.1"
+    for other in (PAGE, PAGE.replace("/latest", ""), PAGE.replace("latest", "tag/other-v1.0")):
+        with pytest.raises(ValueError):
+            latest(opened(other))
+    assert is_newer("0.10.0", "0.9.9") and not is_newer("0.3.0", "0.3.0") and not is_newer("0.2.9", "0.3.0")
+
+
+def no_internet():
+    raise OSError
+
+
+@pytest.mark.parametrize("find, state, text, button", (
+    (lambda: "99.0.0", AVAILABLE, "A versão 99.0.0 está disponível.", "Baixar"),
+    (lambda: "0.0.1", LATEST, "Você já tem a versão mais recente.", "Procurar atualizações"),
+    (no_internet, FAILED, "Não foi possível procurar atualizações. Verifique a internet e tente de novo.", "Procurar atualizações"),
+))
+def test_updates(tmp_path, monkeypatch, find, state, text, button):
+    asked, opened = [], []
+    updates = Updates(lambda: asked.append(1) or find())
+    monkeypatch.setattr(settings_page.QDesktopServices, "openUrl", lambda url: opened.append(url.toString()))
+    w = Window(tmp_path, reader=lambda: ON, xinput_api=FakeXinput(), startup=NoRegistry(), updates=updates)
+    assert not asked                        # only when the user clicks
+    w.preferences.update_button.click()
+    wait(lambda: updates.state == state)
+    assert w.preferences.update_status.text() == text and w.preferences.update_button.text() == button
+    w._rebuild()                            # the answer survives a change of language
+    assert w.preferences.update_status.text() == text
+    if state == AVAILABLE:
+        w.preferences.update_button.click()
+        assert opened == [PAGE] and len(asked) == 1
+    w.shutdown()
+
+
 def test_warning_level_follows_the_settings(window):
     window.preferences.threshold.setValue(30)
     assert window.battery.scale.threshold == 30
@@ -384,6 +515,26 @@ def test_installer_belongs_to_the_panel(window, qapp):
     assert asked and not window.exiting
     installer.page(3).job = None
     installer.reject()
+    wait(lambda: window.installer is None)
+
+
+@pytest.mark.parametrize("maximized", (False, True))
+def test_minimizing_goes_to_the_tray(window, maximized):
+    if maximized:
+        window.showMaximized()
+    window.setWindowState(window.windowState() | Qt.WindowState.WindowMinimized)
+    wait(lambda: not window.isVisible())
+    assert not window.exiting and window.settings.value("tray_notice", type=bool)
+    window.show_window()
+    assert window.isVisible() and not window.isMinimized() and window.isMaximized() == maximized
+
+
+def test_minimizing_with_the_installer_open_keeps_it_in_the_taskbar(window, qapp):
+    window.open_installer()
+    window.showMinimized()
+    qapp.processEvents()
+    assert window.isVisible() and window.isMinimized()
+    window.installer.reject()
     wait(lambda: window.installer is None)
 
 

@@ -6,8 +6,7 @@ An unofficial Windows program for the GameSir Nova Lite with its USB dongle. It 
 English, Portuguese, Spanish, German and Simplified Chinese.
 
 - **Panel**: battery level by the clock, history, time remaining, a battery health estimate, low-battery warnings, and a
-  button, stick and vibration test. It also works with the controller paired by Bluetooth, where the level comes in 10% steps and
-  there is no vibration test.
+  button, stick and vibration test. It also works with the controller paired by Bluetooth, where the level comes in 10% steps.
 - **Installer**: installs the official firmware on the dongle, with or without the battery patch.
 
 The dongle's original firmware does not report the battery, so seeing it through the dongle needs the patch. The controller itself is
@@ -62,8 +61,8 @@ To remove the patch from the dongle, install the firmware again with the patch t
 
 - The installer only writes files with a known SHA-256: the original V16 or the patch tested on real hardware.
 - It stops if it finds the controller instead of the dongle, more than one device, or a file that does not match the device.
-- The panel only sends three read-only queries to the dongle. Battery readings stay on your computer.
-- It only uses the internet to download those two files.
+- The panel only sends three read-only queries to the dongle and, during the test, the vibration. Battery readings stay on your computer.
+- It only uses the internet to download those two files and, when you click **Check for updates**, to ask GitHub for the latest version.
 
 ## Battery health
 

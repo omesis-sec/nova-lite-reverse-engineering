@@ -10,7 +10,7 @@ REPORT = 65         # report ID 0 + 64 bytes
 # Every identity the dongle takes, by USB mode: XInput, XInput (GameSir), DInput, Switch, detection.
 DONGLE_IDS = {(0x045E, 0x028E), (0x3537, 0x1040), (0x3537, 0x1041), (0x057E, 0x2009), (0x3537, 0x2106)}
 
-GENERIC_READ, GENERIC_READ_WRITE, SHARE_READ_WRITE, OPEN_EXISTING, FILE_FLAG_OVERLAPPED = 0x80000000, 0xC0000000, 3, 3, 0x40000000
+GENERIC_READ, GENERIC_WRITE, GENERIC_READ_WRITE, SHARE_READ_WRITE, OPEN_EXISTING, FILE_FLAG_OVERLAPPED = 0x80000000, 0x40000000, 0xC0000000, 3, 3, 0x40000000
 DIGCF_PRESENT_DEVICEINTERFACE = 0x12
 ERROR_IO_PENDING, WAIT_OBJECT_0 = 997, 0
 INVALID_HANDLE = ctypes.c_void_p(-1).value
@@ -177,7 +177,11 @@ class HidDevice:
         return done.value
 
     def write(self, packet, timeout=1.0):
-        if self._transfer(_k32.WriteFile, (b"\0" + bytes(packet)).ljust(REPORT, b"\0"), REPORT, timeout) is None:
+        self.write_report(b"\0" + bytes(packet), timeout)
+
+    def write_report(self, report, timeout):
+        """One report, that starts with its ID byte."""
+        if self._transfer(_k32.WriteFile, bytes(report).ljust(self._size, b"\0"), self._size, timeout) is None:
             raise HidError(0, "O dongle não aceitou o comando a tempo")
 
     def read(self, timeout):

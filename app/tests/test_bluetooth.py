@@ -105,6 +105,27 @@ def test_stream_follows_until_the_controller_is_gone():
     assert stream.nova and stream.state.buttons == {"a"} and stream.state.packet == 2 and not stream.heard
 
 
+def test_vibration_report():
+    r = ds4.vibration(1, 0.2)
+    assert len(r) == 78 and r[:8] == bytes([0x11, 0xC0, 0, 0x01, 0, 0, 51, 255]) and not any(r[8:74])
+    assert zlib.crc32(b"\xa2" + r[:74]) == int.from_bytes(r[74:], "little")
+
+
+def test_only_the_nova_lite_vibrates():
+    def stream(report, send):
+        s = ds4.Stream("x", lambda p: Device([report]), send)
+        wait(lambda: s.state)
+        s.close()
+        return s
+
+    def gone(path, report):
+        raise OSError
+    sent = []
+    assert stream(IDLE, lambda path, r: sent.append((path, r))).vibrate(1, 0.2) and sent == [("x", ds4.vibration(1, 0.2))]
+    assert not stream(IDLE, gone).vibrate(1, 1)
+    assert not stream(changed(_15=3), lambda *_: pytest.fail("a real DualShock 4")).vibrate(1, 1)
+
+
 def test_pads(monkeypatch):
     monkeypatch.setattr(pads.xinput, "connected_slots", lambda: [1])
     monkeypatch.setattr(pads.ds4, "find", lambda: INFO)
@@ -113,8 +134,9 @@ def test_pads(monkeypatch):
     p = pads.Pads()
     wait(lambda: p.connected_slots() == [1, pads.BLUETOOTH])
     assert p.describe(pads.BLUETOOTH) == ("GameSir Nova Lite", "Bluetooth", "DualShock 4") and p.get_state(pads.BLUETOOTH)
-    assert not p.has_vibration(pads.BLUETOOTH) and p.describe(1) == ("", "2", "XInput")
+    assert p.has_vibration(pads.BLUETOOTH) and p.describe(1) == ("", "2", "XInput")
     p.release()
+    assert not p.has_vibration(pads.BLUETOOTH) and not p.vibrate(pads.BLUETOOTH, 1, 1)
     assert p.get_state(pads.BLUETOOTH) is None
 
 

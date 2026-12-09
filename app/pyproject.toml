@@ -1,6 +1,6 @@
 [project]
 name = "novalite"
-version = "0.2.2"
+version = "0.3.0"
 description = "Unofficial battery panel and dongle firmware installer for the Nova Lite controller"
 requires-python = ">=3.13,<3.14"
 license = "Apache-2.0"

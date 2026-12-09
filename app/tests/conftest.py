@@ -19,6 +19,12 @@ def portuguese(monkeypatch):
     i18n.set_language(i18n.SOURCE)
 
 
+@pytest.fixture(autouse=True)
+def own_folder(monkeypatch, tmp_path):
+    """Nothing is read from or written to the real data of the program."""
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
+
+
 @pytest.fixture(scope="session")
 def original():
     if not ORIGINAL.exists():

@@ -20,7 +20,7 @@ from novalite.ui.tokens import Size
 from novalite.ui_instalador.app import Installer, StatusThread
 
 from .controller import Controller
-from .icons import battery_icon, tooltip
+from .icons import battery_icon, number_icon, tooltip
 from .nav import Sidebar
 from .pages.battery import BatteryPage
 from .pages.device import DevicePage
@@ -28,12 +28,13 @@ from .pages.settings import SettingsPage, Startup
 from .pages.tester import TesterPage
 from .poller import Poller
 from .single import Listener, may_start
+from .updates import Updates
 
 TITLE = mark("Nova Lite Painel (não oficial)")
 
 
 class Window(QMainWindow):
-    def __init__(self, directory, reader=None, xinput_api=None, startup=None):
+    def __init__(self, directory, reader=None, xinput_api=None, startup=None, updates=None):
         super().__init__()
         self.setMinimumSize(540, 480)
         self.resize(1200, 760)
@@ -45,6 +46,7 @@ class Window(QMainWindow):
         self.poller = Poller(reader)
         self.status, self.exiting, self._clearing = None, False, False
         self._xinput, self._startup, self._history = xinput_api or Pads(), startup or Startup(), None
+        self.updates = updates or Updates()
         self.nav = self.installer = None
         self.tray, self.menu, self._actions = QSystemTrayIcon(self), QMenu(), []
         self.menu.setWindowFlags(self.menu.windowFlags() | Qt.WindowType.FramelessWindowHint
@@ -73,9 +75,10 @@ class Window(QMainWindow):
         self.battery = BatteryPage(self.open_installer)
         self.tester = TesterPage(self._xinput)
         self.device = DevicePage(self.poller.refresh, self.open_installer)
-        self.preferences = SettingsPage(self.settings, self.controller.alerts, self._startup,
+        self.preferences = SettingsPage(self.settings, self.controller.alerts, self._startup, self.updates,
                                         self.export_history, self.clear_history)
         self.preferences.language_changed.connect(lambda: QTimer.singleShot(0, self._rebuild))
+        self.preferences.icon_changed.connect(self._show_tray)
         self.preferences.alerts_changed.connect(self.battery.set_threshold)
         self.battery.set_threshold(self.preferences.low_level())
         self.sidebar, self.pages = Sidebar(), QStackedWidget()
@@ -124,8 +127,9 @@ class Window(QMainWindow):
 
     def _show_tray(self):
         status = self.status or dongle.Status(False)
-        self.tray.setIcon(battery_icon(status.battery, theme.taskbar_is_light()))
-        self.tray.setToolTip(tooltip(status))
+        draw = number_icon if status.battery and self.settings.value("tray_number", False, type=bool) else battery_icon
+        self.tray.setIcon(draw(status.battery, theme.taskbar_is_light()))
+        self.tray.setToolTip(tooltip(status, self._history[1] if self._history else None))
 
     def set_status(self, status):
         """None: not known yet."""
@@ -142,6 +146,7 @@ class Window(QMainWindow):
     def _set_history(self, readings, estimate, health):
         self._history = (readings, estimate, health)
         self.battery.set_history(readings, estimate, health)
+        self._show_tray()
         if self._clearing and not readings:
             self._clearing = False
             self.preferences.history_status.set("success", tr("Histórico apagado."))
@@ -181,6 +186,18 @@ class Window(QMainWindow):
         super().changeEvent(event)
         if event.type() == QEvent.Type.WindowStateChange:
             self._update_tester()
+            if self.isMinimized():
+                QTimer.singleShot(0, self._minimized)       # hiding during the event confuses Windows
+
+    def _minimized(self):
+        if self.isMinimized() and not self.installer:       # the installer stays within reach, in the taskbar
+            self._to_tray()
+
+    def _to_tray(self):
+        self.hide()
+        if not self.settings.value("tray_notice", False, type=bool):
+            self.settings.setValue("tray_notice", True)
+            self._notify(tr("O painel continua perto do relógio. Para encerrar, use Sair no menu do ícone."))
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -206,10 +223,7 @@ class Window(QMainWindow):
             event.accept()
             return
         event.ignore()
-        self.hide()
-        if not self.settings.value("tray_notice", False, type=bool):
-            self.settings.setValue("tray_notice", True)
-            self._notify(tr("O painel continua perto do relógio. Para encerrar, use Sair no menu do ícone."))
+        self._to_tray()
 
     def export_history(self):
         report = self.preferences.history_status
@@ -266,6 +280,7 @@ def main(argv=None):
     app.setQuitOnLastWindowClosed(False)
     if not may_start(VERSION):
         return 0
+    Startup().follow()
     window = Window(prefs.folder())
 
     def replaced():

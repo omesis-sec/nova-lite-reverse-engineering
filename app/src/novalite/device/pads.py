@@ -36,7 +36,11 @@ class Pads:
         return "GameSir Nova Lite" if self._stream and self._stream.nova else "", "Bluetooth", "DualShock 4"
 
     def has_vibration(self, slot):
-        return slot != BLUETOOTH and xinput.has_vibration(slot)
+        if slot != BLUETOOTH:
+            return xinput.has_vibration(slot)
+        return bool(self._stream and self._stream.nova)
 
     def vibrate(self, slot, left, right):
-        return slot != BLUETOOTH and xinput.vibrate(slot, left, right)
+        if slot != BLUETOOTH:
+            return xinput.vibrate(slot, left, right)
+        return bool(self._stream and self._stream.vibrate(left, right))

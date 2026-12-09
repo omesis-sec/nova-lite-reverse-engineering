@@ -1,7 +1,8 @@
 import sys
 import winreg
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QUrl, Signal
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QHBoxLayout, QWidget
 
 from novalite import VERSION
@@ -11,24 +12,39 @@ from novalite.ui.controls import Button, Page, Row, Segmented, SpinBox, Status, 
 from novalite.ui.language import LanguageBox
 from novalite.ui.tokens import Size, Space
 
+from .. import updates
+
 
 class Startup:
     """The per-user "run at logon" entry."""
     KEY, VALUE = r"Software\Microsoft\Windows\CurrentVersion\Run", "NovaLitePainel"
 
-    def enabled(self):
+    def _command(self):
+        own = "" if getattr(sys, "frozen", False) else " -m novalite.ui_painel"
+        return f'"{sys.executable}"{own} --tray'
+
+    def _current(self):
         try:
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER, self.KEY) as key:
-                winreg.QueryValueEx(key, self.VALUE)
-            return True
+                return winreg.QueryValueEx(key, self.VALUE)[0]
         except OSError:
-            return False
+            return None
+
+    def enabled(self):
+        return self._current() is not None
+
+    def follow(self):
+        """If enabled, makes it open this copy of the program: a new version may be in another folder."""
+        if getattr(sys, "frozen", False) and self._current() not in (None, self._command()):
+            try:
+                self.set_enabled(True)
+            except OSError:
+                pass        # the old entry stays, and Settings can still change it
 
     def set_enabled(self, enabled):
-        own = "" if getattr(sys, "frozen", False) else " -m novalite.ui_painel"
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, self.KEY) as key:
             if enabled:
-                winreg.SetValueEx(key, self.VALUE, 0, winreg.REG_SZ, f'"{sys.executable}"{own} --tray')
+                winreg.SetValueEx(key, self.VALUE, 0, winreg.REG_SZ, self._command())
             elif self.enabled():
                 winreg.DeleteValue(key, self.VALUE)
 
@@ -36,10 +52,11 @@ class Startup:
 class SettingsPage(Page):
     alerts_changed = Signal(object)         # the low-battery level, or None when that warning is off
     language_changed = Signal()
+    icon_changed = Signal()
 
-    def __init__(self, settings, alerts, startup, export, clear):
+    def __init__(self, settings, alerts, startup, updates_, export, clear):
         super().__init__(tr("Ajustes"), Size.MEASURE)
-        self.settings, self.alerts, self.startup = settings, alerts, startup
+        self.settings, self.alerts, self.startup, self.updates = settings, alerts, startup, updates_
         self.language = LanguageBox(prefs.language(settings))
         self.language.chosen.connect(self._set_language)
         self.box.addWidget(Row(tr("Idioma"), self.language))
@@ -47,6 +64,11 @@ class SettingsPage(Page):
                                             (tr("Escuro"), theme.DARK_MODE)), prefs.theme_mode(settings))
         self.theme.changed.connect(lambda mode: prefs.set_theme(settings, mode))
         self.box.addWidget(Row(tr("Tema"), self.theme, tr("Sistema acompanha o tema do Windows.")))
+        self.icon = Segmented(tr("Ícone perto do relógio"), ((tr("Bateria"), False), (tr("Número"), True)),
+                              settings.value("tray_number", False, type=bool))
+        self.icon.changed.connect(self._set_icon)
+        self.box.addWidget(Row(tr("Ícone perto do relógio"), self.icon,
+                               tr("Número mostra a porcentagem. Por Bluetooth, 60+ é de 60% a 69%.")))
         self.autostart = Switch(tr("Iniciar com o Windows"), startup.enabled())
         self.autostart.toggled.connect(self._set_startup)
         self.box.addWidget(Row(tr("Iniciar com o Windows"), self.autostart, tr("Abre só o ícone perto do relógio.")))
@@ -55,7 +77,7 @@ class SettingsPage(Page):
 
         self.section(tr("Avisos"))
         self.low = Switch(tr("Bateria baixa"), settings.value("low", True, type=bool))
-        self.box.addWidget(Row(tr("Bateria baixa"), self.low, tr("Avisa uma vez por descarga.")))
+        self.box.addWidget(Row(tr("Bateria baixa"), self.low, tr("Avisa no nível abaixo e de novo em 5%.")))
         self.threshold = SpinBox()
         self.threshold.setRange(5, 50)
         self.threshold.setSuffix("%")
@@ -83,7 +105,14 @@ class SettingsPage(Page):
         self.section(tr("Sobre"))
         self.box.addWidget(Row("Nova Lite", Text(tr("Versão {version}", version=VERSION), tone=2, wrap=False),
                                tr("Programa não oficial, sem ligação com a GameSir.")))
+        self.update_button = Button(tr("Procurar atualizações"), self._update, "refresh")
+        self.box.addWidget(Row(tr("Atualizações"), self.update_button, tr("Consulta o GitHub só quando você clica.")))
+        self.update_status = Status()
+        self.box.addSpacing(Space.S)
+        self.box.addWidget(self.update_status)
         self.box.addStretch()
+        self.updates.changed.connect(self._show_update)
+        self._show_update()
         self._change_alerts()
 
     def low_level(self):
@@ -96,6 +125,28 @@ class SettingsPage(Page):
         for name, value in (("low", a.low_enabled), ("full", a.full_enabled), ("threshold", a.threshold)):
             self.settings.setValue(name, value)
         self.alerts_changed.emit(self.low_level())
+
+    def _set_icon(self, number):
+        self.settings.setValue("tray_number", number)
+        self.icon_changed.emit()
+
+    def _update(self):
+        if self.updates.state == updates.AVAILABLE:
+            QDesktopServices.openUrl(QUrl(updates.PAGE))
+        else:
+            self.updates.check()
+
+    def _show_update(self):
+        state = self.updates.state
+        self.update_button.set_busy(state == updates.BUSY)
+        self.update_button.icon_name = "open" if state == updates.AVAILABLE else "refresh"
+        self.update_button.setText(tr("Baixar") if state == updates.AVAILABLE else tr("Procurar atualizações"))
+        self.update_status.set(*{
+            updates.BUSY: ("busy", tr("Procurando…")),
+            updates.LATEST: ("success", tr("Você já tem a versão mais recente.")),
+            updates.AVAILABLE: ("info", tr("A versão {version} está disponível.", version=self.updates.version)),
+            updates.FAILED: ("error", tr("Não foi possível procurar atualizações. Verifique a internet e tente de novo.")),
+        }.get(state, ("", "")))
 
     def _set_language(self, code):
         if code != prefs.language(self.settings):

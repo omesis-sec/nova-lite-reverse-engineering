@@ -1,5 +1,5 @@
 """The Nova Lite paired by Bluetooth. It presents itself as a DualShock 4 and sends its buttons and battery without being
-asked: this module only listens."""
+asked. The only thing that this module sends is the vibration."""
 import threading
 import time
 import zlib
@@ -11,6 +11,7 @@ from .xinput import PadState
 IDS = {(0x054C, 0x09CC), (0x054C, 0x05C4)}
 BLUETOOTH = "{00001124-0000-1000-8000-00805f9b34fb}"       # in the path of every Bluetooth HID device
 REPORT, FULL, FULL_SIZE = 547, 0x11, 78
+VIBRATE_TIMEOUT = 0.3
 SILENCE = 1.5           # seconds; it reports about 60 times per second, even at rest
 HAT = ({"up"}, {"up", "right"}, {"right"}, {"right", "down"}, {"down"}, {"down", "left"}, {"left"}, {"left", "up"})
 BUTTONS = {"x": 0x0010, "a": 0x0020, "b": 0x0040, "y": 0x0080, "lb": 0x0100, "rb": 0x0200, "back": 0x1000, "start": 0x2000,
@@ -26,6 +27,24 @@ def find():
 
 def _open(path):
     return hid.HidDevice(path, REPORT, hid.GENERIC_READ)
+
+
+def _send(path, report):
+    """The length that Windows asks for is that of the longest report."""
+    info = hid.describe(path)
+    if info is None or info[4] < FULL_SIZE:
+        raise OSError("not there")
+    with hid.HidDevice(path, info[4], hid.GENERIC_WRITE) as device:
+        device.write_report(report, VIBRATE_TIMEOUT)
+
+
+def vibration(left, right):
+    """The report that sets both motors, from 0 to 1, and nothing else (not the lights of a real DualShock 4)."""
+    r = bytearray(FULL_SIZE)
+    r[:4] = FULL, 0xC0, 0, 0x01
+    r[6], r[7] = round(right * 255), round(left * 255)
+    r[74:78] = zlib.crc32(b"\xa2" + r[:74]).to_bytes(4, "little")
+    return bytes(r)
 
 
 def _valid(r):
@@ -85,9 +104,9 @@ def read_battery(timeout=0.8, find=find, open_=_open):
 class Stream:
     """Follows the controller in a thread of its own, until closed or disconnected."""
 
-    def __init__(self, path, open_=_open):
+    def __init__(self, path, open_=_open, send=_send):
         self.alive, self.nova, self.state = True, False, None
-        self._heard, self._path, self._open = time.monotonic(), path, open_
+        self._heard, self._path, self._open, self._send = time.monotonic(), path, open_, send
         threading.Thread(target=self._run, daemon=True).start()
 
     def _run(self):
@@ -111,6 +130,16 @@ class Stream:
     def heard(self):
         """Whether it is still sending (or had no time to start)."""
         return self.alive and time.monotonic() - self._heard < SILENCE
+
+    def vibrate(self, left, right):
+        """Only the Nova Lite. Without a new order, it stops by itself after 10 seconds."""
+        if not self.nova:
+            return False
+        try:
+            self._send(self._path, vibration(left, right))
+        except OSError:
+            return False
+        return True
 
     def close(self):
         self.alive = False

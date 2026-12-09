@@ -7,7 +7,7 @@ espanhol, alemão e chinês simplificado.
 
 - **Painel**: nível da bateria perto do relógio, histórico, tempo restante, estimativa da saúde da bateria, aviso de bateria
   baixa e teste dos botões, dos analógicos e da vibração. Também funciona com o controle por Bluetooth,
-  em que o nível vem em faixas de 10% e não há teste de vibração.
+  em que o nível vem em faixas de 10%.
 - **Instalador**: instala o firmware oficial no dongle, com ou sem o patch de bateria.
 
 O firmware original do dongle não informa a bateria, por isso ver a bateria pelo dongle exige o patch. O controle não é modificado.
@@ -60,8 +60,8 @@ Para tirar o patch do dongle, instale o firmware de novo com o patch desativado.
 
 - O instalador só grava arquivos com SHA-256 conhecido: o V16 original ou o patch testado em hardware real.
 - Ele para se encontrar o controle em vez do dongle, mais de um aparelho ou um arquivo que não corresponde ao aparelho.
-- O painel só envia três consultas de leitura ao dongle. As leituras da bateria ficam no seu computador.
-- Só usa a internet para baixar esses dois arquivos.
+- O painel só envia três consultas de leitura ao dongle e, durante o teste, a vibração. As leituras da bateria ficam no seu computador.
+- Só usa a internet para baixar esses dois arquivos e, quando você clica em **Procurar atualizações**, para consultar a versão mais recente no GitHub.
 
 ## Saúde da bateria
 
