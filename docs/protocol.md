@@ -35,6 +35,6 @@ Both replies were observed on real hardware. The battery reply needs the modifie
 | Command | Request | Reply | Meaning |
 |---|---|---|---|
 | `0x04` | `A5 04 04 AD` | `A5 06 04 <percent> <charging> <checksum>` | Battery. The original dongle replies `A5 05 FF 04 AD` (not supported) |
-| `0xE2` | `A5 04 E2 8B` | three bytes, then the text `ZJ-T4N_DO` | Dongle name |
+| `0xE2` | `A5 04 E2 8B` | version (`16` is V16), two other bytes, then the text `ZJ-T4N_DO` | Dongle version and name |
 
 The controller calculates the battery percentage from the voltage, in a straight line: 3.3 V is 0% and 4.2 V is 100%.

@@ -5,8 +5,8 @@
 O GameSir Nova Lite se conecta ao PC por um dongle USB, e nesse modo o Windows não sabe quanta bateria resta. Ele vê um controle ligado
 no cabo e sempre cheio.
 
-O controle mede a própria bateria. A informação se perdia em algum ponto entre ele e o PC, dentro do firmware de dois aparelhos sem
-documentação pública.
+O controle mede a própria bateria. A informação se perdia em algum ponto entre ele e o PC, dentro do firmware dos dois aparelhos, que não
+tem documentação pública.
 
 A GameSir publica atualizações para os dois. Os arquivos são cifrados, mas a comunidade já tinha estudado a cifra da JieLi, fabricante dos
 chips, e a chave pôde ser recuperada dos próprios arquivos. Para não tomar lixo por código, bastou conferir as somas de verificação do
@@ -22,8 +22,9 @@ sabe responder. Só que o dongle nunca pergunta. E, quando o PC pergunta, o dong
 sem consultar o controle.
 
 A correção parecia simples. Bastava o dongle repassar a pergunta para um lado e a resposta para o outro. Antes de gravar qualquer coisa,
-impus uma condição: tinha que dar para voltar atrás. Por isso o patch não mexe na parte do dongle que recebe atualizações. Se algo desse
-errado, o arquivo original da GameSir poderia ser gravado de novo.
+impus uma condição: tinha que dar para voltar atrás. Por isso o patch não mexe na parte do dongle que recebe atualizações, para que o
+arquivo original da GameSir pudesse ser gravado de novo. Ainda havia um risco, porque o programa alterado é o mesmo que percebe o botão de
+atualização.
 
 O código novo entrou no lugar de um trecho que o programa nunca executa. Foram 22 bytes alterados, gravados com o atualizador da GameSir,
 que tem os botões em chinês. O dongle voltou a funcionar e o controle conectou, mas a bateria não apareceu.
@@ -116,17 +117,19 @@ if (((portb_input & 0x40) == 0) && ((g_usb_battery_connection_flags & 1) != 0)) 
 return battery_event;
 ```
 
-Agora dá para entender o que ele faz. `JL_PORTB.IN` lê os pinos do chip, e um deles indica se o cabo está conectado. Quando o cabo sai, o
-controle anota isso no log e entra em repouso.
+Agora dá para entender o que ele faz. `JL_PORTB.IN` lê os pinos do chip, e um deles indica se o cabo está conectado. Se o controle estava
+ligado a um PC e o cabo sai, ele anota isso no log e desliga.
 
-## O que estava escondido
+## O que o código diz sobre o controle
 
-A leitura também revelou algumas coisas sobre o aparelho. Elas vêm do código e ainda não foram medidas na prática.
+A leitura também mostrou como o próprio aparelho funciona.
 
-Para quem joga, a mais importante é a velocidade. Pelo dongle, o controle envia seu estado 125 vezes por segundo, contra mil pelo cabo.
+Para quem joga, o mais importante é a velocidade. Pelo dongle, o controle envia seu estado 125 vezes por segundo, contra mil pelo cabo. As
+[medições do Gamepadla](https://gamepadla.com/gamesir-nova-lite.html), feitas com um firmware anterior, ficam perto disso: cerca de 120 e 940.
 
-Também não há sensor de movimento, embora o protocolo reserve espaço para acelerômetro e giroscópio. Esses campos levam sempre os mesmos
-valores, como se o controle estivesse parado sobre uma mesa.
+Também não há sensor de movimento, e a GameSir [não anuncia nenhum](https://gamesir.com/support/manuals/gamesir-nova-lite). Mesmo assim, o protocolo
+reserva espaço para acelerômetro e giroscópio. Esses campos levam sempre os mesmos valores, como se o controle estivesse parado sobre uma
+mesa.
 
 Já o modo Bluetooth está no manual, com o nome "DS4", do controle do PlayStation 4. O código mostrou até onde vai a imitação: com
 HOME + B, o controle usa a identificação da própria Sony e envia os dados no formato dela. Isso foi confirmado na prática.

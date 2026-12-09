@@ -61,8 +61,9 @@ most:
 At most every 400 milliseconds, the controller measures the voltage and saves the percentage. Off the charger, it reports a low battery
 below about 3.5 V, and below 3.3 V the level becomes zero.
 
-A battery request only reads the saved value. When the controller is connected straight to the PC over Bluetooth, without the dongle,
-the same value is offered through the standard Bluetooth battery service.
+A battery request only reads the saved value. Connected straight to the PC over Bluetooth (HOME + B), the controller imitates a DualShock 4
+and sends the level along with the buttons, in 10% steps. The code also has the standard Bluetooth battery service, which has not been
+tested.
 
 ## Where to start reading
 

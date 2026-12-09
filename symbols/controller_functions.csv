@@ -2050,7 +2050,7 @@ addr,name,size,module
 0x01E37CFA,led_reset_matching_effect_phase,30,gamepad
 0x01E37D18,led_start_timed_color_effect,68,gamepad
 0x01E37D5C,gamepad_get_mode_connection_state_byte,26,gamepad
-0x01E37D76,led_set_test_status_indicator,76,gamepad
+0x01E37D76,led_set_turbo_indicator,76,gamepad
 0x01E37DC8,gamepad_select_mode_status_byte_pointer,60,gamepad
 0x01E37E04,sdk_api_boot,18,update_ota
 0x01E37E16,gamepad_process_button_events_and_shortcuts,2820,gamepad

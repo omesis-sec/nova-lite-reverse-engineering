@@ -61,8 +61,8 @@ importantes:
 No máximo a cada 400 milissegundos, o controle mede a tensão e guarda a porcentagem. Fora do carregador, ele avisa que a
 bateria está fraca abaixo de uns 3,5 V, e abaixo de 3,3 V o nível vira zero.
 
-Um pedido de bateria só lê o valor guardado. Quando o controle se conecta ao PC direto por Bluetooth, sem o dongle, o mesmo valor é
-oferecido pelo serviço de bateria padrão do Bluetooth.
+Um pedido de bateria só lê o valor guardado. Conectado direto ao PC por Bluetooth (HOME + B), o controle imita um DualShock 4 e envia o
+nível junto com os botões, em faixas de 10%. O código também tem o serviço de bateria padrão do Bluetooth, que ainda não foi testado.
 
 ## Por onde começar a ler
 

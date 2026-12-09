@@ -374,8 +374,8 @@ addr,name,kind
 0x000058E3,g_gamepad_requested_mode,global
 0x000058E4,g_gamepad_requested_usb_mode,global
 0x000058E5,g_gamepad_button_shortcut_pending,global
-0x000058E6,g_gamepad_ota_transition_pending,global
-0x000058E7,g_gamepad_configuration_toggle_58e7,global
+0x000058E6,g_gamepad_dongle_usb_autodetect_request,global
+0x000058E7,g_gamepad_dpad_diagonal_lock,global
 0x000058E8,g_gamepad_analog_calibration_storage_base,global
 0x0000591A,g_gamepad_active_configuration_slot,global
 0x0000591B,g_gamepad_default_configuration_storage,global
@@ -386,9 +386,9 @@ addr,name,kind
 0x00005A07,g_rcsp_update_transport_option1,global
 0x00005A09,g_update_ble_handoff_descriptor,global
 0x00005A0C,g_rcsp_update_request_descriptor,global
-0x00005CB4,g_hogp_pair_reset_byte1,global
-0x00005CB5,g_hogp_pair_reset_byte2,global
-0x00005CB6,g_hogp_pair_reset_byte3,global
+0x00005CB4,g_gamepad_face_button_swap_non_switch,global
+0x00005CB5,g_gamepad_face_button_swap_reserved2,global
+0x00005CB6,g_gamepad_face_button_swap_reserved3,global
 0x00005CB8,g_a5_identity_cached_word,global
 0x00005CBA,g_a5_identity_cached_byte2,global
 0x00005CBB,g_a5_identity_cached_byte3,global
@@ -468,7 +468,7 @@ addr,name,kind
 0x0000623D,g_gamepad_previous_usb_link_ready,global
 0x0000623E,g_a5_transport_payload2_flag,global
 0x0000623F,g_gamepad_calibration_feedback_status,global
-0x00006240,g_led_test_status_state,global
+0x00006240,g_led_turbo_indicator_active,global
 0x00006243,g_gamepad_button_8000_toggle,global
 0x00006244,g_hogp_vendor_reply_length,global
 0x00006245,g_hogp_identity_report_length,global
@@ -596,8 +596,8 @@ addr,name,kind
 0x000063FC,g_gamepad_power_shortcut_latch,global
 0x00006400,g_a5_cmd02_mode_flag,global
 0x00006404,g_gamepad_led_effect_active,global
-0x0000641C,g_gamepad_ota_transition_timer_active,global
-0x00006420,g_gamepad_ota_transition_timestamp_ms,global
+0x0000641C,g_gamepad_home_hold_timer_active,global
+0x00006420,g_gamepad_home_hold_start_ms,global
 0x00006424,g_gamepad_button_chord_latch_6424,global
 0x0000642C,g_gamepad_button_action_pending,global
 0x00006430,g_gamepad_previous_button_mask,global
@@ -723,7 +723,7 @@ addr,name,kind
 0x00006630,g_stick_axis1_inverted_base,global
 0x00006631,g_gamepad_stick_deadzone_parameters,global
 0x00006632,g_stick_outer_deadzone_percent_base,global
-0x00006636,g_gamepad_button_repeat_countdown,global
+0x00006636,g_gamepad_right_stick_inner_deadzone_percent,global
 0x00006638,g_gamepad_axis_configuration_flag_bytes_base,global
 0x0000663B,g_trigger_inner_deadzone_percent_base,global
 0x0000663C,g_trigger_outer_deadzone_percent_base,global

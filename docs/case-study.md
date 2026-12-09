@@ -5,8 +5,8 @@
 The GameSir Nova Lite connects to the PC through a USB dongle, and in that mode Windows does not know how much battery is left. It sees a
 wired controller that is always full.
 
-The controller measures its own battery. The information was getting lost somewhere between it and the PC, inside the firmware of two
-devices with no public documentation.
+The controller measures its own battery. The information was getting lost somewhere between it and the PC, inside the firmware of the two
+devices, which has no public documentation.
 
 GameSir publishes updates for both. The files are encrypted, but the community had already studied the cipher used by JieLi, the chip
 maker, and the key could be recovered from the files themselves. To avoid mistaking garbage for code, it was enough to check the program's
@@ -22,8 +22,8 @@ the controller knows how to answer. But the dongle never asks. And when the PC a
 the command, without checking with the controller.
 
 The fix looked simple. The dongle only had to pass the question one way and the answer the other. Before anything was flashed, I set one
-condition: there had to be a way back. So the patch leaves alone the part of the dongle that receives updates. If something went wrong,
-GameSir's original file could be flashed again.
+condition: there had to be a way back. So the patch leaves alone the part of the dongle that receives updates, to allow GameSir's original
+file to be flashed again. Some risk remained, because the program being changed is also the one that notices the update button.
 
 The new code replaced a block that the program never runs. It took 22 changed bytes, flashed with GameSir's own updater, which has its
 buttons in Chinese. The dongle worked again and the controller connected, but the battery level did not show up.
@@ -115,18 +115,19 @@ if (((portb_input & 0x40) == 0) && ((g_usb_battery_connection_flags & 1) != 0)) 
 return battery_event;
 ```
 
-Now it can be read. `JL_PORTB.IN` reads the chip's pins, and one of them shows whether the cable is connected. When the cable comes out, the
-controller notes it in the log and goes to sleep.
+Now it can be read. `JL_PORTB.IN` reads the chip's pins, and one of them shows whether the cable is connected. If the controller was
+plugged into a PC and the cable comes out, it notes that in the log and turns off.
 
-## What was hidden
+## What the code says about the controller
 
-Reading the code also revealed a few things about the device. They have not been measured in practice yet.
+Reading the code also showed how the device itself works.
 
-For players, the one that matters most is speed. Through the dongle, the controller sends its state 125 times per second, against a
-thousand over the cable.
+For players, what matters most is speed. Through the dongle, the controller sends its state 125 times per second, against a thousand over
+the cable. [Gamepadla's measurements](https://gamepadla.com/gamesir-nova-lite.html), made with an earlier firmware, are close: about 120 and 940.
 
-There is also no motion sensor, although the protocol sets aside space for an accelerometer and a gyroscope. Those fields always carry the
-same values, as if the controller were lying still on a table.
+There is also no motion sensor, and GameSir [does not list one](https://gamesir.com/support/manuals/gamesir-nova-lite). Even so, the protocol sets
+aside space for an accelerometer and a gyroscope. Those fields always carry the same values, as if the controller were lying still on a
+table.
 
 The Bluetooth mode is in the manual, under the name "DS4", after the PlayStation 4 controller. The code showed how far the imitation
 goes: with HOME + B, the controller uses Sony's own identification and sends its data in Sony's format. This one was confirmed in

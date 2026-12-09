@@ -64,7 +64,8 @@ A run from scratch, with a fresh Ghidra and only the files in this repository, g
 | Decompiler failures | 0 | 0 |
 | Time | 8 minutes | 22 minutes |
 
-The functions that exist only in the boot ROMs (120 and 371) are not counted, because the update files do not contain them.
+The tables in [`symbols/`](../symbols) have 120 and 371 more functions, all from the boot ROMs, which the update files do not contain. The
+other 55 ROM functions listed there are already in the counts above.
 
 ## What it does
 
