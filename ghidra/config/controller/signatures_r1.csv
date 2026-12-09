@@ -163,7 +163,7 @@ addr,name,prototype,confidence,source,notes
 0x01E39404,battery_get_charge_event,unsigned char battery_get_charge_event(void);,medium,out_ctrl/decomp,
 0x01E39458,battery_mv_to_percent_linear,unsigned char battery_mv_to_percent_linear(int millivolts);,medium,out_ctrl/decomp,
 0x01E39470,a5_flush_pending_command,unsigned int a5_flush_pending_command_fragment(void);,medium,out_ctrl/decomp,
-0x01E39596,gamepad_check_timed_ota_mode_transition,unsigned int gamepad_check_timed_ota_mode_transition(void);,medium,out_ctrl/decomp,
+0x01E39596,gamepad_check_home_hold_usb_autodetect,unsigned int gamepad_check_home_hold_usb_autodetect(void);,medium,out_ctrl/decomp,
 0x01E396D6,gamepad_apply_stick_radial_deadzone,"unsigned int gamepad_apply_stick_radial_deadzone(int stick_index, short * x, unsigned short * y);",medium,out_ctrl/decomp,
 0x01E39866,a5_gamepad_state_to_big_endian,void a5_gamepad_state_to_big_endian(void * state);,medium,out_ctrl/decomp,
 0x01E399C8,gamepad_apply_motion_aim_to_sticks,void * gamepad_apply_motion_aim_to_sticks(void * state);,medium,out_ctrl/decomp,

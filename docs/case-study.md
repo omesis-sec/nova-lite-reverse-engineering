@@ -128,8 +128,9 @@ thousand over the cable.
 There is also no motion sensor, although the protocol sets aside space for an accelerometer and a gyroscope. Those fields always carry the
 same values, as if the controller were lying still on a table.
 
-And the Bluetooth mode is a disguise. With HOME + B, the controller introduces itself to the PC as a Sony PlayStation 4 controller. This
-one was confirmed in practice.
+The Bluetooth mode is in the manual, under the name "DS4", after the PlayStation 4 controller. The code showed how far the imitation
+goes: with HOME + B, the controller uses Sony's own identification and sends its data in Sony's format. This one was confirmed in
+practice.
 
 ## Conclusion
 

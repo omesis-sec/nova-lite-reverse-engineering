@@ -128,8 +128,8 @@ Para quem joga, a mais importante é a velocidade. Pelo dongle, o controle envia
 Também não há sensor de movimento, embora o protocolo reserve espaço para acelerômetro e giroscópio. Esses campos levam sempre os mesmos
 valores, como se o controle estivesse parado sobre uma mesa.
 
-E o modo Bluetooth é um disfarce. Com HOME + B, o controle se apresenta ao PC como um controle de PlayStation 4, da Sony. Este foi
-confirmado na prática.
+Já o modo Bluetooth está no manual, com o nome "DS4", do controle do PlayStation 4. O código mostrou até onde vai a imitação: com
+HOME + B, o controle usa a identificação da própria Sony e envia os dados no formato dela. Isso foi confirmado na prática.
 
 ## Conclusão
 

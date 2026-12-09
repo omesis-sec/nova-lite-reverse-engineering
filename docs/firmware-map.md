@@ -19,7 +19,7 @@ flowchart TB
     F -->|"Switch, XInput or DInput"| G["PC"]
 ```
 
-1. The controller scans a grid of 3 by 5 buttons, plus five connected directly to the chip. The sticks and triggers are analog and
+1. The controller scans a grid of 3 by 5 buttons, plus four connected directly to the chip. The sticks and triggers are analog and
    go through filtering and calibration.
 2. Everything is packed into 28 bytes and sent as one [vendor message](protocol.md).
 3. The dongle receives the message, keeps a copy of the state and returns to its main loop. The USB report is built from that copy, not at

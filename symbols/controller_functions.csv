@@ -2071,7 +2071,7 @@ addr,name,size,module
 0x01E39506,led_clear_current_effect,40,gamepad
 0x01E3952E,rgb_pack_24bit,10,gamepad
 0x01E39538,rgb_interpolate_24bit,94,gamepad
-0x01E39596,gamepad_check_timed_ota_mode_transition,150,update_ota
+0x01E39596,gamepad_check_home_hold_usb_autodetect,150,gamepad
 0x01E3962C,gamepad_apply_trigger_deadzone,92,gamepad
 0x01E39688,vector2_normalize_float,78,gamepad
 0x01E396D6,gamepad_apply_stick_radial_deadzone,298,gamepad

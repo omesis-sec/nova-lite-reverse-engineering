@@ -19,7 +19,7 @@ flowchart TB
     F -->|"Switch, XInput ou DInput"| G["PC"]
 ```
 
-1. O controle varre uma grade de 3 por 5 botões, mais cinco ligados direto ao chip. Os analógicos e os gatilhos passam por filtro e
+1. O controle varre uma grade de 3 por 5 botões, mais quatro ligados direto ao chip. Os analógicos e os gatilhos passam por filtro e
    calibração.
 2. Tudo é reunido em 28 bytes e enviado em uma [mensagem do fabricante](protocol.md) (em inglês).
 3. O dongle recebe a mensagem, guarda uma cópia do estado e volta ao laço principal. O relatório USB é montado a partir dessa cópia, e não
