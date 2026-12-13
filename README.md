@@ -17,6 +17,22 @@ flowchart LR
 
 **[Read the case study](docs/case-study.md)**
 
+## The app
+
+The battery fix turned into a Windows program that other Nova Lite owners can use. Download the zip from the
+[latest release](https://github.com/omesis-sec/nova-lite-reverse-engineering/releases/latest), extract it and run `NovaLite.exe`. There
+is nothing else to install. It is in English, Portuguese, Spanish, German and Simplified Chinese.
+
+- Battery level by the clock, with history, time remaining, a battery health estimate and low-battery warnings.
+- Alerts when the controller connects or disconnects.
+- A test for the buttons, sticks, triggers and vibration, and a circularity test for each stick.
+- An installer that writes GameSir's official V16 firmware to the dongle, with or without the battery patch. Neither the firmware nor
+  the writing tool is in this repository: the installer downloads them from the addresses on GameSir's update page.
+
+Through the dongle, the battery and the connection alerts need the patch. With the controller paired by Bluetooth (HOME + B), they work
+without the dongle or the patch, but the battery comes in 10% steps. Writing firmware can leave the dongle unusable, and so far the
+program has only been tested with one dongle, on one Windows 11 PC. Read the [app's README](app) before installing.
+
 ## Results
 
 | | Controller | Dongle |
@@ -34,7 +50,7 @@ flowchart LR
 | Folder | Contents |
 |---|---|
 | [`docs/`](docs) | The [case study](docs/case-study.md), the [firmware map](docs/firmware-map.md) and the [vendor protocol](docs/protocol.md) |
-| [`app/`](app) | A Windows program that shows the battery and installs the patch. [Download](https://github.com/omesis-sec/nova-lite-reverse-engineering/releases/latest) |
+| [`app/`](app) | The source code of the [app](#the-app), with its tests and the script that builds the zip |
 | [`ghidra/`](ghidra) | Fixes for the JieLi processor module, and the analysis scripts |
 | [`symbols/`](symbols) | Names for functions, parameters and data, by address |
 

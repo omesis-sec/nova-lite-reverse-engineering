@@ -111,8 +111,9 @@ TEXTS = {
     "Tente de novo ou escolha a pasta onde você extraiu o atualizador manual da GameSir.":
         "请重试，或选择 GameSir 手动更新工具的解压文件夹。",
     "A gravação falhou: {error}": "写入失败：{error}",
-    "Clique em Tentar de novo. Se o dongle não for mais encontrado, reconecte-o: com o firmware incompleto, ele costuma voltar sozinho ao modo de atualização.":
-        "请点击“重试”。如果找不到接收器，请重新连接：固件不完整时，它通常会自动返回更新模式。",
+    "A gravação não terminou": "写入未完成",
+    "Clique em Tentar de novo. Se o dongle não for mais encontrado, reconecte-o segurando o botão. Se ele não entrar no modo de atualização, a gravação não pode ser refeita por aqui.":
+        "请点击“重试”。如果找不到接收器，请按住按钮重新连接。如果它无法进入更新模式，就无法在这里重新写入。",
     "Já existe uma gravação em andamento.": "已有写入正在进行。",
     "Não foi possível iniciar a gravação": "无法开始写入",
     "A permissão de administrador foi negada. Nada foi gravado.": "管理员权限被拒绝。未写入任何内容。",
@@ -153,8 +154,8 @@ TEXTS = {
     "sem resposta (controle desligado?)": "无响应（手柄已关闭？）",
     "Seções": "栏目",
     "Cerca de {time} restantes": "剩余约 {time}",
-    "Cerca de {percent}% da referência, ou aproximadamente {time} de uso por carga (um controle novo faz de 10 a 11 h)":
-        "约为参考值的 {percent}%，即每次充电约可使用 {time}（新手柄为 10 至 11 小时）",
+    "Cerca de {percent}% da referência, ou aproximadamente {time} de uso por carga":
+        "约为参考值的 {percent}%，即每次充电约可使用 {time}",
     "{m} min": "{m} 分钟",
     "{h} h {m} min": "{h} 小时 {m} 分钟",
     "{h} h": "{h} 小时",
@@ -195,6 +196,12 @@ TEXTS = {
     "Nível do aviso": "提醒值",
     "De 5% a 50%.": "5% 至 50%。",
     "Avisa quando a carga terminar.": "充电完成时提醒。",
+    "Controle conectado pelo dongle: {level}": "手柄已通过接收器连接：{level}",
+    "Controle conectado por Bluetooth: {level}": "手柄已通过蓝牙连接：{level}",
+    "Controle desconectado": "手柄已断开连接",
+    "Controle conectado": "手柄已连接",
+    "Avisa quando ele liga. Pelo dongle, só com o patch da bateria.": "手柄开机时提醒。使用接收器时，需要安装电量补丁。",
+    "Avisa quando ele desliga ou fica fora de alcance.": "手柄关机或超出范围时提醒。",
     "Exportar CSV…": "导出 CSV…",
     "Apagar…": "删除…",
     "Leituras da bateria": "电量记录",
@@ -210,6 +217,9 @@ TEXTS = {
     "Força": "强度",
     "Nenhum controle encontrado": "未找到手柄",
     "Aperte os botões e mova os analógicos para testar.": "按下按键并移动摇杆进行测试。",
+    "Testar circularidade": "测试圆度",
+    "Gire cada analógico devagar, encostado na borda, até completar uma volta.": "沿边缘缓慢转动每个摇杆，直到转满一圈。",
+    "Erro médio": "平均误差",
     "Posição": "位置",
     "Padrão": "标准",
     "Eventos": "事件",

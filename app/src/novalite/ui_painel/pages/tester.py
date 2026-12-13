@@ -3,9 +3,10 @@ from PySide6.QtWidgets import QBoxLayout, QHBoxLayout, QSlider, QVBoxLayout, QWi
 
 from novalite.device.pads import Pads
 from novalite.i18n import tr
-from novalite.ui.controls import Button, ComboBox, Page, Rule, Text
+from novalite.ui.controls import Button, ComboBox, Page, Row, Rule, Switch, Text
 from novalite.ui.tokens import Space
 
+from ..circularity import Trace
 from .pad import ButtonGrid, PadDrawing, StickDial
 
 FRAME_MS, SCAN_MS, RUMBLE_MS = 16, 1000, 1000
@@ -81,6 +82,10 @@ class TesterPage(Page):
         column.addLayout(row)
         column.addSpacing(Space.XL)
         column.addWidget(Rule())
+        self.circularity = Switch(tr("Testar circularidade"))
+        self.circularity.toggled.connect(self._restart_circularity)
+        column.addWidget(Row(tr("Testar circularidade"), self.circularity,
+                             tr("Gire cada analógico devagar, encostado na borda, até completar uma volta.")))
         column.addSpacing(Space.L)
         self._add_vibration(column)
         column.addStretch()
@@ -153,13 +158,22 @@ class TesterPage(Page):
                 self.slots.addItem(tr("Controle {number}", number=place) if place.isdigit() else place, slot)
             self.slots.setCurrentIndex(max(0, self.slots.findData(chosen)) if slots else -1)
             self.slots.blockSignals(False)
+            if self.slots.currentData() != chosen:
+                self._restart_circularity()
         self.slots.setVisible(len(slots) > 1)
         self._describe()
         self._read()
 
     def _slot_changed(self, *_):
         self.stop_vibration()
+        self._restart_circularity()
         self._describe()
+
+    def _restart_circularity(self, *_):
+        """Each time it is turned on, and for another controller, the contour starts again."""
+        for dial in self.dials:
+            dial.trace = Trace() if self.circularity.isChecked() else None
+            dial.update()
 
     def _describe(self):
         slot = self.slots.currentData()
@@ -184,6 +198,9 @@ class TesterPage(Page):
             self.stop_vibration()
         if state != self.drawing.state:
             self.facts[-1].value.setText(f"{state.packet}" if state else "–")
+            for dial in self.dials:
+                if state and dial.trace is not None:
+                    dial.trace.add(*getattr(state, dial.side))
             for view in (self.drawing, self.grid, *self.dials):
                 view.state = state
                 view.update()

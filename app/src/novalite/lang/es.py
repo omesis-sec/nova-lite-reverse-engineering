@@ -128,8 +128,9 @@ TEXTS = {
     "Tente de novo ou escolha a pasta onde você extraiu o atualizador manual da GameSir.":
         "Reinténtalo o elige la carpeta donde extrajiste el actualizador manual de GameSir.",
     "A gravação falhou: {error}": "La grabación falló: {error}",
-    "Clique em Tentar de novo. Se o dongle não for mais encontrado, reconecte-o: com o firmware incompleto, ele costuma voltar sozinho ao modo de atualização.":
-        "Haz clic en Reintentar. Si ya no se encuentra el dongle, reconéctalo: con el firmware incompleto, suele volver solo al modo de actualización.",
+    "A gravação não terminou": "La grabación no terminó",
+    "Clique em Tentar de novo. Se o dongle não for mais encontrado, reconecte-o segurando o botão. Se ele não entrar no modo de atualização, a gravação não pode ser refeita por aqui.":
+        "Haz clic en Reintentar. Si ya no se encuentra el dongle, reconéctalo manteniendo pulsado el botón. Si no entra en el modo de actualización, la grabación no se puede repetir desde aquí.",
     "Já existe uma gravação em andamento.": "Ya hay una grabación en curso.",
     "Não foi possível iniciar a gravação": "No se pudo iniciar la grabación",
     "A permissão de administrador foi negada. Nada foi gravado.":
@@ -174,8 +175,8 @@ TEXTS = {
     "sem resposta (controle desligado?)": "sin respuesta (¿mando apagado?)",
     "Seções": "Secciones",
     "Cerca de {time} restantes": "Quedan cerca de {time}",
-    "Cerca de {percent}% da referência, ou aproximadamente {time} de uso por carga (um controle novo faz de 10 a 11 h)":
-        "Cerca del {percent}% de la referencia, o unas {time} de uso por carga (un mando nuevo dura de 10 a 11 h)",
+    "Cerca de {percent}% da referência, ou aproximadamente {time} de uso por carga":
+        "Cerca del {percent}% de la referencia, o unas {time} de uso por carga",
     "{m} min": "{m} min",
     "{h} h {m} min": "{h} h {m} min",
     "{h} h": "{h} h",
@@ -218,6 +219,13 @@ TEXTS = {
     "Nível do aviso": "Nivel del aviso",
     "De 5% a 50%.": "Del 5% al 50%.",
     "Avisa quando a carga terminar.": "Avisa cuando termina la carga.",
+    "Controle conectado pelo dongle: {level}": "Mando conectado por el dongle: {level}",
+    "Controle conectado por Bluetooth: {level}": "Mando conectado por Bluetooth: {level}",
+    "Controle desconectado": "Mando desconectado",
+    "Controle conectado": "Mando conectado",
+    "Avisa quando ele liga. Pelo dongle, só com o patch da bateria.":
+        "Avisa cuando se enciende. Por el dongle, solo con el parche de batería.",
+    "Avisa quando ele desliga ou fica fora de alcance.": "Avisa cuando se apaga o queda fuera de alcance.",
     "Exportar CSV…": "Exportar CSV…",
     "Apagar…": "Borrar…",
     "Leituras da bateria": "Lecturas de la batería",
@@ -233,6 +241,10 @@ TEXTS = {
     "Força": "Fuerza",
     "Nenhum controle encontrado": "No se encontró ningún mando",
     "Aperte os botões e mova os analógicos para testar.": "Pulsa los botones y mueve los sticks para probarlos.",
+    "Testar circularidade": "Probar circularidad",
+    "Gire cada analógico devagar, encostado na borda, até completar uma volta.":
+        "Gira cada stick despacio, pegado al borde, hasta completar una vuelta.",
+    "Erro médio": "Error medio",
     "Posição": "Posición",
     "Padrão": "Estándar",
     "Eventos": "Eventos",

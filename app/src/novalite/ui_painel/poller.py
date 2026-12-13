@@ -3,7 +3,9 @@ from PySide6.QtCore import QObject, QThread, QTimer, Signal, Slot, Qt
 from novalite.device import dongle, link
 
 BLUETOOTH_MS = 3000     # listening costs nothing, and Windows is slow to notice that the controller is gone
+DONGLE_MS = 2000        # a dongle with the patch: its USB side does not change when only the controller turns off
 SETTLE_MS = 1500        # a device that has just appeared may not answer at once
+RECHECK_MS = 500        # after the controller stops answering: one silent reading is not enough to say it is gone
 
 
 class Poller(QObject):
@@ -44,7 +46,8 @@ class _Worker(QObject):
     def __init__(self, reader, interval, present, watch):
         super().__init__()
         self.reader, self.interval, self.present, self.watch_interval = reader, interval, present, watch
-        self.timer = self.watcher = self.settle = self.seen = None
+        self.timer = self.watcher = self.settle = self.recheck = self.seen = None
+        self.answered = False       # whether the last reading had the controller's battery
 
     @Slot()
     def start(self):
@@ -54,6 +57,8 @@ class _Worker(QObject):
         self.timer.start()
         self.settle = QTimer(self, singleShot=True, interval=SETTLE_MS)
         self.settle.timeout.connect(self.poll)
+        self.recheck = QTimer(self, singleShot=True, interval=RECHECK_MS)
+        self.recheck.timeout.connect(self.poll)
         if self.present:
             self.watcher = QTimer(self, interval=self.watch_interval)
             self.watcher.timeout.connect(self.watch)
@@ -82,11 +87,22 @@ class _Worker(QObject):
         except Exception:
             result = dongle.Status(False)
         self.status.emit(result)
-        self.timer.setInterval(BLUETOOTH_MS if getattr(result, "bluetooth", False) else self.interval)
+        answered = getattr(result, "battery", None) is not None
+        if self.answered and not answered:
+            self.recheck.start()
+        self.answered = answered
+        self.timer.start(self.next_interval(result))       # counted from the end of this reading, which may take a second
+
+    def next_interval(self, result):
+        if getattr(result, "bluetooth", False):
+            return min(BLUETOOTH_MS, self.interval)
+        if getattr(result, "connected", False) and getattr(result, "patch", None) == dongle.PATCHED:
+            return min(DONGLE_MS, self.interval)
+        return self.interval
 
     @Slot()
     def stop(self):
-        for timer in (self.timer, self.watcher, self.settle):
+        for timer in (self.timer, self.watcher, self.settle, self.recheck):
             if timer:
                 timer.stop()
         self.finished.emit()

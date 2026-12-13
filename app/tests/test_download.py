@@ -60,11 +60,11 @@ def test_no_connection():
 
 
 def test_wrong_files_are_explained(original):
-    from pathlib import Path
     patched = builder.build(original, builder_image()).data
     assert "já foi modificado" in builder.explain(patched)
     assert "não é o firmware" in builder.explain(b"lixo")
-    controller = Path(__file__).parents[2] / "originais" / "ctrl.ufw"
+    from conftest import ORIGINAL
+    controller = ORIGINAL.parent / "ctrl.ufw"
     if controller.exists():
         assert "do controle" in builder.explain(controller.read_bytes())
 

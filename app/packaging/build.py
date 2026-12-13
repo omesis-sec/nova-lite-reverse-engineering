@@ -31,7 +31,7 @@ def draw_icon(path):
 
 def main():
     import PyInstaller.__main__
-    for d in (OUT, WORK):
+    for d in (OUT / "NovaLite", WORK):
         shutil.rmtree(d, ignore_errors=True)
     WORK.mkdir()
     draw_icon(WORK / "icon.ico")

@@ -2,7 +2,7 @@
 from pathlib import Path
 
 here = Path(SPECPATH)
-work = Path(DISTPATH).parent / "work"
+work = here.parent / "work"            # where packaging/build.py puts the icon and the version file
 a = Analysis([str(here / "painel.py")], pathex=[str(here.parent / "src")], hiddenimports=["novalite.ui_painel.__main__"],
              excludes=["tkinter", "unittest", "pydoc", "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtOpenGL"])
 # Qt parts these windows never load

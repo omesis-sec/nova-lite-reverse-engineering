@@ -259,6 +259,19 @@ def test_problems_can_be_retried(qapp, wizard, script):
     assert page.done
 
 
+def test_failed_write_says_how_to_retry_without_promising_recovery(qapp, wizard):
+    w = wizard([{"state": "writing"}, {"state": "failed", "message": "erro 5"}])
+    to_write(w, qapp)
+    page = w.page(ui.PAGE_WRITE)
+    page._poll()
+    assert page.notice.title.text() == "Não desconecte o dongle"
+    page._poll()
+    assert page.notice.title.text() == "A gravação não terminou"
+    text = page.notice.label.text()
+    assert not page.notice.isHidden() and "segurando o botão" in text and "não pode ser refeita por aqui" in text
+    assert "sozinho" not in text
+
+
 
 @pytest.mark.parametrize("image,status,expected", [
     (catalog.BATTERY_V2, dongle.Status(False), "Aguardando"),

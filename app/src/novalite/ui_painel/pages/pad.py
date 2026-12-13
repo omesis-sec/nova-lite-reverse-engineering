@@ -9,6 +9,8 @@ from novalite.i18n import tr
 from novalite.ui import theme
 from novalite.ui.controls import alpha, box, mix, painter
 
+from ..circularity import STEP
+
 # (name in PadState.buttons, or the attribute of a trigger; label)
 BUTTONS = (("a", "A"), ("b", "B"), ("x", "X"), ("y", "Y"), ("lb", "LB"), ("rb", "RB"), ("lt", "LT"), ("rt", "RT"),
            ("guide", "Home"), ("back", "Select"), ("start", "Start"), ("l3", "L3"), ("r3", "R3"), ("up", "↑"), ("down", "↓"),
@@ -89,12 +91,12 @@ class ButtonGrid(QWidget):
 
 
 class StickDial(QWidget):
-    """Where a stick is, with its two values."""
+    """Where a stick is, with its two values. During the circularity test, also the contour it went around and its error."""
     DIAL, SMALLEST, VALUES = 148, 110, 92
 
     def __init__(self, name, side, click):
         super().__init__()
-        self.name, self.side, self.click, self.state = name, side, click, None
+        self.name, self.side, self.click, self.state, self.trace = name, side, click, None, None
         self.setFixedHeight(self.DIAL)
         self.setMinimumWidth(self.SMALLEST + self.VALUES)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -121,6 +123,8 @@ class StickDial(QWidget):
             p.setPen(QPen(QColor(c.line), 1))
             p.drawLine(center - QPointF(inner, 0), center + QPointF(inner, 0))
             p.drawLine(center - QPointF(0, inner), center + QPointF(0, inner))
+            if self.trace is not None:
+                self._contour(p, c, center, inner - 6, outer - 8)
             p.setPen(QPen(QColor(c.line_strong), 2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap))
             ring(p, center, outer - 7, outer, 72, (x, y), c.line_strong, c.charge)
             far = max(1.0, math.hypot(x, y))
@@ -132,6 +136,40 @@ class StickDial(QWidget):
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(QColor(c.ink_off if s is None else c.ink if resting else c.charge))
             p.drawEllipse(dot, 5, 5)
+
+    def _contour(self, p, c, center, unit, limit):
+        """The farthest the stick went in each sector, over the circle of radius 1, and the error below the center."""
+        def square(radius):
+            return QRectF(center.x() - radius, center.y() - radius, 2 * radius, 2 * radius)
+
+        farthest = self.trace.farthest
+        path = QPainterPath()
+        if all(farthest):
+            path.arcMoveTo(square(min(farthest[0] * unit, limit)), math.degrees(-STEP / 2))
+        else:
+            path.moveTo(center)             # the sectors not reached yet are gaps
+        for k, r in enumerate(farthest):
+            if r is None:
+                path.lineTo(center)
+            else:
+                path.arcTo(square(min(r * unit, limit)), math.degrees((k - 0.5) * STEP), math.degrees(STEP))
+        path.closeSubpath()
+        p.setPen(QPen(QColor(c.charge), 1.5))
+        p.setBrush(alpha(c.charge, 0.16))
+        p.drawPath(path)
+        p.setPen(QPen(QColor(c.ink_2), 1, Qt.PenStyle.DashLine))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawEllipse(center, unit, unit)
+        error, name, top = self.trace.error(), tr("Erro médio"), 6
+        if QFontMetrics(theme.font("caption")).horizontalAdvance(name) < 2 * math.sqrt(max(0, unit ** 2 - 23 ** 2)) - 8:
+            p.setFont(theme.font("caption"))
+            p.setPen(QColor(c.ink_2))
+            p.drawText(QRectF(center.x() - unit, center.y() + top, 2 * unit, 17), Qt.AlignmentFlag.AlignCenter, name)
+            top += 16
+        p.setFont(theme.font("value"))
+        p.setPen(QColor(c.ink if error is not None else c.ink_2))
+        p.drawText(QRectF(center.x() - unit, center.y() + top, 2 * unit, 25), Qt.AlignmentFlag.AlignCenter,
+                   "–" if error is None else f"{error * 100:.1f}%")
 
     def _value(self, p, c, top, label, value):
         """A meter that grows up or down from its middle."""

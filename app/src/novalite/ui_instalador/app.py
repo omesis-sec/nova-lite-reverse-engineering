@@ -520,9 +520,9 @@ class WritePage(Page):
             elif state == "failed":
                 self.bar.failed = True
                 self._stopped("error", tr("A gravação falhou: {error}", error=message), retry=True)
-                self._warn("error", tr("Não desconecte o dongle"), tr(
-                    "Clique em Tentar de novo. Se o dongle não for mais encontrado, reconecte-o: com o firmware incompleto, "
-                    "ele costuma voltar sozinho ao modo de atualização."))
+                self._warn("error", tr("A gravação não terminou"), tr(
+                    "Clique em Tentar de novo. Se o dongle não for mais encontrado, reconecte-o segurando o botão. "
+                    "Se ele não entrar no modo de atualização, a gravação não pode ser refeita por aqui."))
         if self.job.finished:
             self.timer.stop()
             self._remove_copies()

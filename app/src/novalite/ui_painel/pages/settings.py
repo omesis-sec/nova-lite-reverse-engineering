@@ -87,7 +87,14 @@ class SettingsPage(Page):
         self.box.addWidget(Row(tr("Nível do aviso"), self.threshold, tr("De 5% a 50%.")))
         self.full = Switch(tr("Carga completa"), settings.value("full", False, type=bool))
         self.box.addWidget(Row(tr("Carga completa"), self.full, tr("Avisa quando a carga terminar.")))
-        for signal in (self.low.toggled, self.full.toggled, self.threshold.valueChanged):
+        self.joined = Switch(tr("Controle conectado"), settings.value("connect", True, type=bool))
+        self.box.addWidget(Row(tr("Controle conectado"), self.joined,
+                               tr("Avisa quando ele liga. Pelo dongle, só com o patch da bateria.")))
+        self.left = Switch(tr("Controle desconectado"), settings.value("disconnect", True, type=bool))
+        self.box.addWidget(Row(tr("Controle desconectado"), self.left,
+                               tr("Avisa quando ele desliga ou fica fora de alcance.")))
+        for signal in (self.low.toggled, self.full.toggled, self.threshold.valueChanged, self.joined.toggled,
+                       self.left.toggled):
             signal.connect(self._change_alerts)
 
         self.section(tr("Histórico"))
@@ -121,8 +128,10 @@ class SettingsPage(Page):
     def _change_alerts(self, *_):
         a = self.alerts
         a.low_enabled, a.full_enabled, a.threshold = self.low.isChecked(), self.full.isChecked(), self.threshold.value()
+        a.connect_enabled, a.disconnect_enabled = self.joined.isChecked(), self.left.isChecked()
         self.threshold.setEnabled(a.low_enabled)
-        for name, value in (("low", a.low_enabled), ("full", a.full_enabled), ("threshold", a.threshold)):
+        for name, value in (("low", a.low_enabled), ("full", a.full_enabled), ("threshold", a.threshold),
+                            ("connect", a.connect_enabled), ("disconnect", a.disconnect_enabled)):
             self.settings.setValue(name, value)
         self.alerts_changed.emit(self.low_level())
 

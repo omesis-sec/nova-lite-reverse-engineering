@@ -61,7 +61,7 @@ def health_text(health):
     if health.status == "collecting":
         return tr("Coletando dados: {done} de {total} descargas completas", done=health.cycles, total=CYCLES)
     # measured from 80% to 30%: half of a charge
-    return tr("Cerca de {percent}% da referência, ou aproximadamente {time} de uso por carga (um controle novo faz de 10 a 11 h)",
+    return tr("Cerca de {percent}% da referência, ou aproximadamente {time} de uso por carga",
               percent=round(health.ratio * 100), time=duration(health.recent_seconds * 2))
 
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.0 (2026-12-13)
+
+### Added
+
+- Alerts when the controller connects or disconnects, through the dongle (with the battery patch) or by Bluetooth. Both are on,
+  and each has its own switch in **Settings**. Through the dongle, a controller that turns off is now noticed in about 4 seconds
+  instead of up to 10.
+- A circularity test on the **Controller** page. Turn each stick slowly along its edge: the panel draws the outline it reached
+  and its average error against a perfect circle, as hardwaretester.com/gamepad does.
+
+### Fixed
+
+- The battery health line no longer claims how long a new controller lasts. No official figure exists.
+- When a write fails, the installer no longer promises that the dongle returns to update mode by itself. It now says the write
+  did not finish and to reconnect the dongle while holding the button.
+- `THIRD_PARTY.md` now lists every third-party file in the zip, including SQLite, libffi and the Microsoft Visual C++ runtime.
+  `licenses/` has the notices for the code built into the Qt and Python files.
+
 ## 0.3.0 (2026-12-08)
 
 ### Added

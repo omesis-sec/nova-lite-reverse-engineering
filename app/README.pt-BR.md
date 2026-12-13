@@ -6,11 +6,12 @@ Programa não oficial para Windows, para o GameSir Nova Lite usado com o dongle 
 espanhol, alemão e chinês simplificado.
 
 - **Painel**: nível da bateria perto do relógio, histórico, tempo restante, estimativa da saúde da bateria, aviso de bateria
-  baixa e teste dos botões, dos analógicos e da vibração. Também funciona com o controle por Bluetooth,
-  em que o nível vem em faixas de 10%.
+  baixa, avisos quando o controle conecta ou desconecta e teste dos botões, dos analógicos e da vibração, com um teste de
+  circularidade de cada analógico. Também funciona com o controle por Bluetooth, em que o nível vem em faixas de 10%.
 - **Instalador**: instala o firmware oficial no dongle, com ou sem o patch de bateria.
 
-O firmware original do dongle não informa a bateria, por isso ver a bateria pelo dongle exige o patch. O controle não é modificado.
+O firmware original do dongle não informa a bateria, por isso ver a bateria pelo dongle exige o patch, assim
+como os avisos de conexão. O controle não é modificado.
 
 ## O que você precisa ter
 

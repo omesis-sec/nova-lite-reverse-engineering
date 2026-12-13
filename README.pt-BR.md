@@ -17,6 +17,22 @@ flowchart LR
 
 **[Leia o estudo de caso](docs/estudo-de-caso.md)**
 
+## O aplicativo
+
+A correção da bateria virou um programa para Windows que outros donos do Nova Lite podem usar. Baixe o zip da
+[versão mais recente](https://github.com/omesis-sec/nova-lite-reverse-engineering/releases/latest), extraia e abra o `NovaLite.exe`. Não
+é preciso instalar mais nada. Ele está em português, inglês, espanhol, alemão e chinês simplificado.
+
+- Nível da bateria perto do relógio, com histórico, tempo restante, estimativa da saúde da bateria e aviso de bateria baixa.
+- Aviso quando o controle conecta ou desconecta.
+- Teste dos botões, dos analógicos, dos gatilhos e da vibração, e teste de circularidade de cada analógico.
+- Instalador que grava no dongle o firmware oficial V16 da GameSir, com ou sem o patch de bateria. O firmware e a ferramenta de gravação
+  não estão neste repositório: o instalador os baixa dos endereços da página de atualização da GameSir.
+
+Pelo dongle, a bateria e os avisos de conexão exigem o patch. Com o controle pareado por Bluetooth (HOME + B), eles funcionam sem dongle
+nem patch, mas a bateria vem em faixas de 10%. Gravar firmware pode deixar o dongle inutilizável, e até agora o programa só foi testado
+com um dongle, em um PC com Windows 11. Leia o [README do aplicativo](app/README.pt-BR.md) antes de instalar.
+
 ## Resultado
 
 | | Controle | Dongle |
@@ -34,7 +50,7 @@ flowchart LR
 | Pasta | Conteúdo |
 |---|---|
 | [`docs/`](docs) | O [estudo de caso](docs/estudo-de-caso.md), o [mapa do firmware](docs/mapa-do-firmware.md) e o [protocolo do fabricante](docs/protocol.md) (em inglês) |
-| [`app/`](app) | Programa para Windows que mostra a bateria e instala o patch. [Baixar](https://github.com/omesis-sec/nova-lite-reverse-engineering/releases/latest) |
+| [`app/`](app) | O código-fonte do [aplicativo](#o-aplicativo), com os testes e o script que gera o zip |
 | [`ghidra/`](ghidra) | Correções do módulo JieLi e os scripts de análise |
 | [`symbols/`](symbols) | Nomes de funções, parâmetros e dados, por endereço |
 

@@ -109,7 +109,8 @@ def test_texts():
     assert "aprendendo" in page.estimate_text(ON, None)
     assert page.estimate_text(Status(False), Remaining(15600, "high")) == ""     # an old estimate is not shown
     assert page.health_text(Health("collecting", 2, None, None, None)) == "Coletando dados: 2 de 4 descargas completas"
-    assert "85% da referência" in page.health_text(Health("ok", 5, 18000, 15300, 0.85))
+    assert page.health_text(Health("ok", 5, 18000, 15300, 0.85)) == \
+        "Cerca de 85% da referência, ou aproximadamente 8 h 30 min de uso por carga"
     assert tooltip(Status(True, battery=Battery(59, True)), Remaining(15600, "high")) == "Nova Lite: 59% (carregando)"
     assert tooltip(ON, Remaining(15600, "high")) == "Nova Lite: 59%\nCerca de 4 h 20 min restantes"
     assert tooltip(ON) == "Nova Lite: 59%"
@@ -220,6 +221,44 @@ def test_vibration_always_stops(stop, monkeypatch):
     else:
         wait(lambda: len(api.calls) > 1)
     assert api.calls[-1] == (0, 0, 0)
+    p.set_active(False)
+
+
+def test_circularity_follows_the_sticks_while_on():
+    api = FakeXinput()
+    p = PadPage(api)
+    p.set_active(True)
+    assert all(dial.trace is None for dial in p.dials)
+    p.circularity.setChecked(True)
+    p._read()
+    assert all(dial.trace.reached == 0 for dial in p.dials)        # nothing changed since the last frame
+    api.get_state = lambda slot: SimpleNamespace(buttons=frozenset(), lt=0, rt=0, left=(1, 0), right=(0, -0.1), packet=8)
+    p._read()
+    assert [dial.trace.farthest[0] for dial in p.dials] == [1, None] and p.dials[1].trace.reached == 0
+    p.dials[1].trace.farthest[:] = [1.02] * len(p.dials[1].trace.farthest)
+    assert p.dials[1].trace.error() == pytest.approx(0.02)
+    for dial in p.dials:
+        dial.grab()          # draws an incomplete and a complete contour
+    p.circularity.setChecked(False)
+    assert all(dial.trace is None for dial in p.dials)
+    p.circularity.setChecked(True)
+    assert all(dial.trace.reached == 0 for dial in p.dials)
+    p.set_active(False)
+
+
+def test_circularity_starts_again_for_another_controller():
+    api = FakeXinput()
+    api.slots = [0, 1]
+    p = PadPage(api)
+    p.set_active(True)
+    p.circularity.setChecked(True)
+    p.dials[0].trace.add(1, 0)
+    p.slots.setCurrentIndex(1)
+    assert p.dials[0].trace.reached == 0
+    p.dials[0].trace.add(1, 0)
+    api.slots = [0]
+    p.scan()
+    assert p.dials[0].trace.reached == 0
     p.set_active(False)
 
 
@@ -574,9 +613,15 @@ def test_frequent_readings_do_not_fill_the_history(tmp_path):
     c = Controller(tmp_path / "h.db", lambda: now[0])
     c._record.connect(recorded.append)
     try:
-        for at, percent in ((0, 50), (10, 50), (20, 50), (30, 50), (35, 49)):
+        for at, percent in ((0, 50), (10, 50), (20, 50), (30, 50), (40, 49)):
             now[0] = 1000.0 + at
             c.accept(Status(True, battery=Battery(percent, False)))
         assert [b.percent for b in recorded] == [50, 50, 49]
+        for at, percent, charging in ((42, 48, False), (44, 49, False), (46, 48, False), (48, 48, True), (50, 49, True),
+                                      (52, 48, True)):
+            now[0] = 1000.0 + at
+            c.accept(Status(True, battery=Battery(percent, charging)))
+        # the level wavers every 2 s: kept once in 10 s, but charging is kept at once
+        assert [(b.percent, b.charging) for b in recorded[3:]] == [(48, True)]
     finally:
         c.close()

@@ -8,25 +8,113 @@ from novalite.battery.estimate import remaining
 from novalite.battery.health import health
 from novalite.battery.model import Reading
 from novalite.battery.store import Store
+from novalite.device import dongle
 from novalite.i18n import tr
 
 DAY = 86400
 CHART_DAYS, ESTIMATE_DAYS = 30, 60
 ESTIMATE_EVERY, HEALTH_EVERY = 60, 1800
 RECORD_EVERY = 25       # seconds, while the battery does not change
+RECORD_GAP = 10         # seconds at least between two readings kept, unless charging starts or stops: the level wavers
+                        # a point up and down, and the dongle is read every 2 s
 
 
 CRITICAL = 5            # percent
+
+# What a reading says about the controller.
+ON_DONGLE, ON_BLUETOOTH = "dongle", "bluetooth"
+OFF = "off"             # a dongle that can tell says that the controller is not there
+NOTHING = "nothing"     # no dongle and nothing by Bluetooth
+UNKNOWN = "unknown"     # a dongle that cannot tell: the original firmware, no answer, or just plugged in
+CONNECTED, DISCONNECTED = "connected", "disconnected"
+
+CONFIRM = 1.0           # seconds between two readings that must both miss the controller before it counts as gone
+SETTLED = 5.0           # seconds plugged in before a dongle's silence counts: it starts without the controller
+REJOIN = 5.0            # seconds a dongle may vanish and still be the same one: it leaves the bus and comes back with another
+                        # identity when it finds or loses the controller
+
+
+class Presence:
+    """Whether the controller has just connected or disconnected, from one reading after another.
+
+    Only what the controller does counts: not the panel opening, the dongle being plugged in or out, a change between the
+    dongle and Bluetooth, nor one reading that fails."""
+
+    def __init__(self):
+        self.state = None           # ON_DONGLE, ON_BLUETOOTH, OFF, NOTHING or None (not known)
+        self._pending = None        # what the readings say, when they disagree with the state
+        self._since = None          # since when they say it
+        self._plugged = None        # since when the dongle has been plugged in; -inf: since before the panel opened
+        self._gone = None           # since when it has been missing
+        self._first = True
+
+    def _seen(self, status, now):
+        if status.connected:
+            if self._plugged is None:
+                self._plugged = float("-inf") if self._first else now
+            elif self._gone is not None and now - self._gone > REJOIN:
+                self._plugged = now
+            self._gone = None
+        elif self._gone is None:
+            self._gone = now
+        self._first = False
+        if status.battery is not None:
+            return ON_BLUETOOTH if status.bluetooth else ON_DONGLE
+        if not status.connected:
+            return NOTHING
+        waiting = (status.vid, status.pid) == dongle.WAITING
+        if now - self._plugged >= SETTLED and (status.patch == dongle.PATCHED or waiting):
+            return OFF
+        return UNKNOWN
+
+    def _settle(self, state):
+        self.state, self._pending, self._since = state, None, None
+
+    def update(self, status, now):
+        """CONNECTED, DISCONNECTED or None."""
+        seen, state = self._seen(status, now), self.state
+        if seen in (ON_DONGLE, ON_BLUETOOTH):
+            self._settle(seen)
+            if seen == ON_BLUETOOTH:
+                return CONNECTED if state in (OFF, NOTHING) else None
+            just_plugged = now - self._plugged < SETTLED
+            return CONNECTED if state == OFF and not just_plugged else None
+        if seen == UNKNOWN and state != ON_BLUETOOTH:
+            self._settle(None)
+            return None
+        if seen == state:
+            self._settle(state)
+            return None
+        if seen != self._pending:
+            self._pending, self._since = seen, now
+            return None
+        # A dongle that vanishes may come back at once, with or without the controller.
+        wait = REJOIN if seen == NOTHING and state in (ON_DONGLE, OFF) else CONFIRM
+        if now - self._since < wait:
+            return None
+        self._settle(None if seen == UNKNOWN else seen)
+        return DISCONNECTED if state == ON_BLUETOOTH or (state == ON_DONGLE and seen == OFF) else None
 
 
 class Alerts:
     """When to warn. Low battery warns at the chosen level and again at CRITICAL, once per discharge. A new one starts after
     charging or climbing 5 points."""
 
-    def __init__(self, threshold=15, low_enabled=True, full_enabled=False):
+    def __init__(self, threshold=15, low_enabled=True, full_enabled=False, connect_enabled=True, disconnect_enabled=True):
         self.threshold, self.low_enabled, self.full_enabled = threshold, low_enabled, full_enabled
+        self.connect_enabled, self.disconnect_enabled = connect_enabled, disconnect_enabled
+        self.presence = Presence()
         self._warned = None         # the lowest level already warned about
         self._was_charging = False
+
+    def connection(self, status, now):
+        event = self.presence.update(status, now)
+        if event == CONNECTED and self.connect_enabled:
+            return [tr("Controle conectado por Bluetooth: {level}", level=status.battery.text) if status.bluetooth else
+                    tr("Controle conectado pelo dongle: {level}", level=status.battery.text)]
+        if event == DISCONNECTED and self.disconnect_enabled:
+            return [tr("Controle desconectado")]
+        return []
 
     def update(self, battery):
         if battery is None:
@@ -128,11 +216,13 @@ class Controller(QObject):
 
     @Slot(object)
     def accept(self, status):
-        for message in self.alerts.update(status.battery):
+        battery, now = status.battery, self.clock()
+        for message in self.alerts.connection(status, now) + self.alerts.update(battery):
             self.notice.emit(message)
         self.changed.emit(status)
-        battery, now = status.battery, self.clock()
-        if battery and battery.exact and (battery != self._recorded or abs(now - self._recorded_at) >= RECORD_EVERY):
+        last, elapsed = self._recorded, abs(now - self._recorded_at)
+        if battery and battery.exact and (elapsed >= RECORD_EVERY or last is None or battery.charging != last.charging
+                                          or (battery != last and elapsed >= RECORD_GAP)):
             self._recorded, self._recorded_at = battery, now
             self._record.emit(battery)
 

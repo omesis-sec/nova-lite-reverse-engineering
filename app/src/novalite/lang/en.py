@@ -129,8 +129,9 @@ TEXTS = {
     "Tente de novo ou escolha a pasta onde você extraiu o atualizador manual da GameSir.":
         "Try again, or choose the folder where you extracted GameSir's manual updater.",
     "A gravação falhou: {error}": "Writing failed: {error}",
-    "Clique em Tentar de novo. Se o dongle não for mais encontrado, reconecte-o: com o firmware incompleto, ele costuma voltar sozinho ao modo de atualização.":
-        "Click Try again. If the dongle is no longer found, reconnect it: with incomplete firmware, it usually returns to update mode by itself.",
+    "A gravação não terminou": "The write did not finish",
+    "Clique em Tentar de novo. Se o dongle não for mais encontrado, reconecte-o segurando o botão. Se ele não entrar no modo de atualização, a gravação não pode ser refeita por aqui.":
+        "Click Try again. If the dongle is no longer found, reconnect it while holding the button. If it does not enter update mode, the write cannot be redone from here.",
     "Já existe uma gravação em andamento.": "A write is already in progress.",
     "Não foi possível iniciar a gravação": "Could not start writing",
     "A permissão de administrador foi negada. Nada foi gravado.":
@@ -175,8 +176,8 @@ TEXTS = {
     "sem resposta (controle desligado?)": "no response (controller off?)",
     "Seções": "Sections",
     "Cerca de {time} restantes": "About {time} left",
-    "Cerca de {percent}% da referência, ou aproximadamente {time} de uso por carga (um controle novo faz de 10 a 11 h)":
-        "About {percent}% of the reference, or roughly {time} of use per charge (a new controller lasts 10 to 11 h)",
+    "Cerca de {percent}% da referência, ou aproximadamente {time} de uso por carga":
+        "About {percent}% of the reference, or roughly {time} of use per charge",
     "{m} min": "{m} min",
     "{h} h {m} min": "{h} h {m} min",
     "{h} h": "{h} h",
@@ -218,6 +219,13 @@ TEXTS = {
     "Nível do aviso": "Alert level",
     "De 5% a 50%.": "From 5% to 50%.",
     "Avisa quando a carga terminar.": "Alerts when charging finishes.",
+    "Controle conectado pelo dongle: {level}": "Controller connected via dongle: {level}",
+    "Controle conectado por Bluetooth: {level}": "Controller connected via Bluetooth: {level}",
+    "Controle desconectado": "Controller disconnected",
+    "Controle conectado": "Controller connected",
+    "Avisa quando ele liga. Pelo dongle, só com o patch da bateria.":
+        "Alerts when it turns on. Through the dongle, only with the battery patch.",
+    "Avisa quando ele desliga ou fica fora de alcance.": "Alerts when it turns off or goes out of range.",
     "Exportar CSV…": "Export CSV…",
     "Apagar…": "Delete…",
     "Leituras da bateria": "Battery readings",
@@ -233,6 +241,10 @@ TEXTS = {
     "Força": "Strength",
     "Nenhum controle encontrado": "No controller found",
     "Aperte os botões e mova os analógicos para testar.": "Press the buttons and move the sticks to test them.",
+    "Testar circularidade": "Test circularity",
+    "Gire cada analógico devagar, encostado na borda, até completar uma volta.":
+        "Turn each stick slowly along its edge until you complete a full turn.",
+    "Erro médio": "Average error",
     "Posição": "Slot",
     "Padrão": "Standard",
     "Eventos": "Events",
