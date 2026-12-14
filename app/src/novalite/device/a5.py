@@ -31,6 +31,9 @@ QUERIES = {
 CONTROLLER_QUERIES = {
     CMD_CAPACITY: bytes.fromhex("a504d37c"),        # answers 84 03 F0 00 94 02: 900, 240 and 660, little-endian
     CMD_READ_PROFILE: bytes.fromhex("a504d67f"),    # answers the 240-byte profile in A4 fragments
+    # The same packet as the dongle's. The V70 answers 70 00 00 and its name cut to nine letters, ZJ-T4N_LI: constants,
+    # the same with or without a patch (re/instalador_controle/t80b_resultado.md, 3.2).
+    CMD_IDENTITY: bytes.fromhex("a504e28b"),
 }
 
 # Asks the controller to save its profile to flash. Writing needs the user's OK each time.

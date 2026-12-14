@@ -134,6 +134,15 @@ def capacity(device, timeout=TIMEOUT):
     return tuple(int.from_bytes(data[i:i + 2], "little") for i in range(0, 6, 2))
 
 
+def identity(device, timeout=TIMEOUT):
+    """The version and name the firmware reports (E2). Constants of the firmware: they do not tell a patch apart."""
+    data = _exchange(device, [a5.CONTROLLER_QUERIES[a5.CMD_IDENTITY]], a5.CMD_IDENTITY, timeout)
+    found = a5.identity(a5.Frame(a5.CMD_IDENTITY, data))
+    if found is None:
+        raise SessionError(f"E2 answered {len(data)} bytes")
+    return found
+
+
 def write(device, profile, timeout=TIMEOUT):
     """Makes the controller use `profile` at once (D7). Needs the user's OK each time.
 

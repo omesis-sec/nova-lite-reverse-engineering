@@ -9,6 +9,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 # The original firmware is not part of this project. Tests that need it read a local copy and are skipped without one.
 ORIGINAL = Path(os.environ.get("NOVALITE_DONGLE_UFW") or Path(__file__).parents[2] / "originais" / "dongle.ufw")
+CONTROLLER_ORIGINAL = Path(os.environ.get("NOVALITE_CONTROLLER_UFW") or ORIGINAL.parent / "ctrl.ufw")
 
 
 @pytest.fixture(autouse=True)
@@ -41,3 +42,10 @@ def original():
     if not ORIGINAL.exists():
         pytest.skip("original dongle firmware not available")
     return ORIGINAL.read_bytes()
+
+
+@pytest.fixture(scope="session")
+def controller_original():
+    if not CONTROLLER_ORIGINAL.exists():
+        pytest.skip("original controller firmware not available")
+    return CONTROLLER_ORIGINAL.read_bytes()

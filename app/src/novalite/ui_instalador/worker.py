@@ -1,7 +1,8 @@
 """Runs the flashing job in a separate elevated process and follows it through an events file (JSON lines).
 
-Only this worker runs as administrator. It accepts just a UFW path, a DLL path, an events path and the language of its
-messages, and repeats every check itself, so the normal process cannot make it write anything that is not in the catalog.
+Only this worker runs as administrator. It accepts just a UFW path, a DLL path, an events path, the language of its
+messages and the target device, and repeats every check itself, so the normal process cannot make it write anything that
+is not in the catalog for that device. Without a target it refuses: it never picks one.
 """
 import ctypes
 import ctypes.wintypes as w
@@ -14,7 +15,7 @@ from pathlib import Path
 
 from .. import i18n
 from ..device.jl_dll import open_locked
-from ..firmware import flash
+from ..firmware import catalog, flash
 from ..i18n import tr
 
 WORKER_FLAG = "--gravar"
@@ -42,17 +43,21 @@ def _single_instance():
 
 
 def worker_main(args, run=flash.run):
+    """args: ufw, dll, events, language, target."""
     ufw, dll, events = (Path(a) for a in args[:3])
     i18n.set_language(args[3])
+    target = args[4] if len(args) > 4 else None
     with open(events, "x", encoding="utf-8") as out:        # "x": never overwrites an existing file
         def emit(event):
             out.write(json.dumps({"t": time.time(), **event}, ensure_ascii=False) + "\n")
             out.flush()
         try:
+            if target is None:
+                raise flash.FlashRefused(tr("O pedido de gravação não diz o aparelho. Nada foi gravado."))
             with _single_instance():
                 with open_locked(ufw) as f:
                     data = f.read(MAX_UFW)
-                run(data, dll, emit)
+                run(target, data, dll, emit)
         except flash.FlashFailed as e:
             emit({"state": "failed", "message": str(e)})
             return 2
@@ -90,9 +95,9 @@ def command(args):
 class ElevatedJob:
     """start(), then poll() until `finished`."""
 
-    def __init__(self, ufw, dll, events):
+    def __init__(self, ufw, dll, events, target=catalog.DONGLE):
         self.events_path = Path(events)
-        self._args = [ufw, dll, events, i18n.language()]
+        self._args = [ufw, dll, events, i18n.language(), target]
         self._process = None
         self._offset = 0
         self.finished = False

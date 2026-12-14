@@ -18,6 +18,33 @@ TEXTS = {
         "V16 firmware that also reads the controller battery through the dongle.",
     "Firmware oficial V16": "Official V16 firmware",
     "Sem modificações.": "Unmodified.",
+    "Este firmware é do dongle, não do controle.": "This firmware is for the dongle, not the controller.",
+    "Este firmware do controle é de outra versão ou foi modificado. Só a V70 oficial foi testada.":
+        "This controller firmware is another version or was modified. Only the official V70 was tested.",
+    "Este arquivo não é o firmware do controle do Nova Lite ou está danificado.":
+        "This file is not the Nova Lite controller firmware, or it is damaged.",
+    "Patch do turbo": "Turbo patch",
+    "Firmware V70 sem os atalhos do turbo (M + botão e M duas vezes). O turbo continua na aba Controle, pelo cabo.":
+        "V70 firmware without the turbo shortcuts (M + button and M twice). Turbo is still set in the Controller tab, by cable.",
+    "Firmware oficial V70": "Official V70 firmware",
+    "Patch do LED: alertas em degraus": "LED patch: stepped alerts",
+    "Firmware V70 com o aviso de bateria fraca em degraus: mais frequente conforme a bateria cai.":
+        "V70 firmware with a stepped low battery alert: more frequent as the battery drops.",
+    "Patch do LED: cor pela bateria": "LED patch: color by battery",
+    "Firmware V70 com a cor do LED pelo nível da bateria e o aviso de bateria fraca em degraus.":
+        "V70 firmware with the LED color by battery level and the stepped low battery alert.",
+    "Patch do turbo e do LED: alertas em degraus": "Turbo and LED patch: stepped alerts",
+    "Firmware V70 sem os atalhos do turbo e com o aviso de bateria fraca em degraus.":
+        "V70 firmware without the turbo shortcuts and with the stepped low battery alert.",
+    "Patch do turbo e do LED: cor pela bateria": "Turbo and LED patch: color by battery",
+    "Firmware V70 sem os atalhos do turbo, com a cor do LED pelo nível da bateria e o aviso em degraus.":
+        "V70 firmware without the turbo shortcuts, with the LED color by battery level and the stepped alert.",
+    "Alertas em degraus": "Stepped alerts",
+    "O LED fica na cor do modo. Com 25% de bateria ou menos, ele pisca duas vezes a cada 10 s; com 15% ou menos, a cada 7 s; com 5% ou menos, a cada 4 s.":
+        "The LED keeps the mode color. At 25% battery or less, it blinks twice every 10 s; at 15% or less, every 7 s; at 5% or less, every 4 s.",
+    "Cor pela bateria": "Color by battery",
+    "A cor do LED mostra a bateria no lugar da cor do modo: verde acima de 50%, amarelo até 50%, laranja até 25% e vermelho até 10%. Os avisos são os mesmos dos alertas em degraus.":
+        "The LED color shows the battery instead of the mode color: green above 50%, yellow up to 50%, orange up to 25% and red up to 10%. The alerts are the same as the stepped alerts.",
     "O servidor enviou um arquivo inesperado.": "The server sent an unexpected file.",
     "O arquivo baixado não é o esperado e foi descartado.":
         "The downloaded file is not the expected one and was discarded.",
@@ -32,6 +59,18 @@ TEXTS = {
         "Unknown device in update mode ({chip}). Nothing was written.",
     "Este arquivo não é um dos firmwares conhecidos. Nada foi gravado.":
         "This file is not one of the known firmware files. Nothing was written.",
+    "Aparelho de destino desconhecido ({target}). Nada foi gravado.": "Unknown target device ({target}). Nothing was written.",
+    "Nenhum controle em modo de atualização foi encontrado.": "No controller in update mode was found.",
+    "Há mais de um aparelho em modo de atualização. Deixe só o controle conectado.":
+        "More than one device is in update mode. Leave only the controller connected.",
+    "O aparelho em modo de atualização é o dongle, não o controle. Nada foi gravado.":
+        "The device in update mode is the dongle, not the controller. Nothing was written.",
+    "Este firmware é do controle, não do dongle. Nada foi gravado.":
+        "This firmware is for the controller, not the dongle. Nothing was written.",
+    "Este firmware é do dongle, não do controle. Nada foi gravado.":
+        "This firmware is for the dongle, not the controller. Nothing was written.",
+    "O pedido de gravação não diz o aparelho. Nada foi gravado.":
+        "The flashing request does not name the device. Nothing was written.",
     "O firmware ({wanted}) não é deste aparelho ({actual}). Nada foi gravado.":
         "The firmware ({wanted}) is not for this device ({actual}). Nothing was written.",
     "O aparelho mudou durante a verificação. Nada foi gravado.":
@@ -299,6 +338,9 @@ TEXTS = {
     "Bateria quase no fim": "Battery almost empty",
     "{level} restantes": "{level} left",
     "{level} restantes. Carregue o controle.": "{level} left. Charge the controller.",
+    "{level} restantes · cerca de {time}": "{level} left · about {time}",
+    "{level} restantes · cerca de {time}. Carregue o controle.":
+        "{level} left · about {time}. Charge the controller.",
     "Já pode tirar o cabo.": "You can unplug the cable now.",
     "O painel continua aberto": "The panel is still running",
     "Ele fica perto do relógio. Para encerrar, use Sair no menu do ícone.":
@@ -320,8 +362,6 @@ TEXTS = {
     "Externa": "Outer",
     "Turbo no {button}": "Turbo on {button}",
     "Turbo": "Turbo",
-    "O atalho M + botão continua ligando e desligando o turbo no controle.":
-        "The M + button shortcut still turns turbo on and off on the controller.",
     "Aplicar": "Apply",
     "Desfazer": "Undo",
     "Salvar": "Save",
@@ -344,4 +384,62 @@ TEXTS = {
         "The controller did not confirm. Check the cable and try again.",
     "Enviando ao controle…": "Sending to the controller…",
     "Salvando…": "Saving…",
+    # Task 04 of 0.6.0: the installer flashes the controller.
+    "A gravação substitui o firmware do controle. Se ela falhar, não há garantia de recuperar o controle sem abri-lo. Carregue a bateria antes, use o cabo direto no computador e não mexa no controle até o fim.":
+        "Writing replaces the controller firmware. If it fails, there is no guarantee the controller can be recovered without opening it. Charge the battery first, plug the cable straight into the computer and do not touch the controller until it ends.",
+    "Aguardando o controle pelo cabo…": "Waiting for the controller by cable…",
+    "Aguardando o controle…": "Waiting for the controller…",
+    "Antes de gravar no controle": "Before writing to the controller",
+    "Aparelho": "Device",
+    "Bloquear o atalho do turbo": "Block the turbo shortcut",
+    "Clique em Tentar de novo, sem desconectar o controle. Se ele não for mais encontrado, ponha-o de novo no modo de atualização (M + B + X). Se ele não entrar, a gravação não pode ser refeita por aqui.":
+        "Click Try again, without unplugging the controller. If it is no longer found, put it in update mode again (M + B + X). If it does not enter it, the write cannot be redone from here.",
+    "Controle conectado pelo cabo.": "Controller connected by cable.",
+    "Controle conectado pelo cabo: {version}": "Controller connected by cable: {version}",
+    "Controle conectado, mas a versão não foi confirmada.": "Controller connected, but the version was not confirmed.",
+    "Controle em modo de atualização": "Controller in update mode",
+    "Controle em modo de atualização (unidade {letter}:).": "Controller in update mode (drive {letter}:).",
+    "Controle não conectado pelo cabo. Você pode preparar os arquivos mesmo assim.":
+        "Controller not connected by cable. You can prepare the files anyway.",
+    "Desligue o controle e desconecte o cabo dele do computador.":
+        "Turn off the controller and unplug its cable from the computer.",
+    "Entendo que gravar firmware tem risco e que não devo desconectar nem mexer no controle durante a gravação":
+        "I understand that writing firmware is risky and that I must not unplug or touch the controller meanwhile",
+    "Firmware do controle": "Controller firmware",
+    "Firmware oficial V70 conferido.": "Official V70 firmware checked.",
+    "Firmware original V70 reconhecido.": "Original V70 firmware recognized.",
+    "Gravar no controle": "Write to the controller",
+    "LED": "LED",
+    "LED: {mode}": "LED: {mode}",
+    "LED original": "Original LED",
+    "Nada é gravado no controle nesta etapa.": "Nothing is written to the controller in this step.",
+    "No firmware oficial, o atalho M + botão também liga e desliga o turbo.":
+        "With the official firmware, the M + button shortcut also turns turbo on and off.",
+    "Não desconecte nem mexa no controle": "Do not unplug or touch the controller",
+    "O LED novo ({mode}) foi gravado, mas o controle não tem como informar isso. Confira pela cor e pelos avisos conforme a bateria descer.":
+        "The new LED ({mode}) was written, but the controller has no way to report it. Check it by the color and the alerts as the battery drops.",
+    "O bloqueio do atalho do turbo foi gravado, mas o controle não tem como informar isso. Para testar: com um botão sem turbo, segure M, toque no botão, solte-o e só depois solte o M. O botão deve continuar sem turbo.":
+        "The turbo shortcut block was written, but the controller has no way to report it. To test: with a button without turbo, hold M, tap the button, release it and only then release M. The button should stay without turbo.",
+    "O controle informa {version} ({name}), não a V70 gravada. Grave de novo.":
+        "The controller reports {version} ({name}), not the V70 that was written. Write it again.",
+    "O controle reinicia sozinho depois da gravação. Deixe o cabo conectado; se ele não aparecer em alguns segundos, ligue-o pelo botão HOME.":
+        "The controller restarts by itself after the write. Leave the cable plugged in; if it does not show up within a few seconds, turn it on with the HOME button.",
+    "Patches: desativados": "Patches: off",
+    "Patches: {names}": "Patches: {names}",
+    "Procurando o controle pelo cabo…": "Looking for the controller by cable…",
+    "Segure M + B + X (o M fica abaixo do direcional) e conecte o cabo direto numa porta USB do computador, sem hub.":
+        "Hold M + B + X (M is below the D-pad) and plug the cable straight into a USB port of the computer, without a hub.",
+    "Um firmware oficial do controle (.ufw), versão V70, que você já tem.":
+        "An official controller firmware (.ufw), version V70, that you already have.",
+    "V70 informada pelo firmware.": "V70 reported by the firmware.",
+    "Controle conectado pelo cabo: {version}. O instalador só grava o controle que tem a V70.":
+        "Controller connected by cable: {version}. The installer only writes a controller that has V70.",
+    "Ligue o controle e conecte-o ao computador pelo cabo, direto numa porta USB, sem hub. O instalador confere a versão dele antes de pedir o modo de atualização.":
+        "Turn on the controller and connect it to the computer by cable, straight into a USB port, without a hub. The installer checks its version before asking for update mode.",
+    "O controle informa {version}, não a V70. O instalador só grava a V70, e gravar trocaria a versão dele. Nada será gravado.":
+        "The controller reports {version}, not V70. The installer only writes V70, and writing would change its version. Nothing will be written.",
+    "O controle já está no modo de atualização, e a versão dele não foi conferida antes. Nada será gravado. Para sair desse modo, segure o HOME por uns 10 segundos; depois ligue-o normalmente pelo cabo e volte a esta etapa.":
+        "The controller is already in update mode, and its version was not checked first. Nothing will be written. To leave this mode, hold HOME for about 10 seconds; then turn it on normally by cable and come back to this step.",
+    "O controle não respondeu pelo cabo. Nada será gravado. Conecte-o ligado, com um cabo de dados, direto no computador.":
+        "The controller did not answer by cable. Nothing will be written. Connect it switched on, with a data cable, straight to the computer.",
 }

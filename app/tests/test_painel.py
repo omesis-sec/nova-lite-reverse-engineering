@@ -86,6 +86,73 @@ def test_controller_turned_off_does_not_rearm():
     assert feed(alerts, (15, False)) and alerts.update(None) == [] and feed(alerts, (14, False)) == []
 
 
+def test_low_battery_tells_the_time_left_as_the_battery_page_does():
+    def bodies(estimate, *batteries):
+        alerts = Alerts()
+        return [n.body for battery in batteries for n in alerts.update(battery, estimate)]
+
+    assert bodies(Remaining(2400, "high"), Battery(15, False), Battery(5, False)) == [
+        "15% restantes · cerca de 40 min", "5% restantes · cerca de 40 min. Carregue o controle."]
+    assert bodies(Remaining(3900, "medium"), Battery(15, False)) == ["15% restantes · cerca de 1 h 5 min"]
+    assert bodies(Remaining(600, "low"), Battery(5, False)) == [
+        "5% restantes · cerca de 10 min (estimativa inicial). Carregue o controle."]
+    # without an estimate, under a minute, or by Bluetooth: as before
+    assert bodies(None, Battery(15, False)) == ["15% restantes"]
+    assert bodies(Remaining(30, "high"), Battery(5, False)) == ["5% restantes. Carregue o controle."]
+    assert bodies(Remaining(2400, "high"), Battery(10, False, exact=False)) == ["10–19% restantes"]
+    full = Alerts(full_enabled=True)
+    full.update(Battery(99, True))
+    assert [n.body for n in full.update(Battery(100, False), Remaining(2400, "high"))] == ["Já pode tirar o cabo."]
+
+
+def test_notice_time_left_in_german():
+    from novalite import i18n
+    try:
+        i18n.set_language("de")
+        alerts = Alerts()
+        low = alerts.update(Battery(15, False), Remaining(2400, "high"))
+        empty_ = alerts.update(Battery(5, False), Remaining(4500, "low"))
+        assert [(n.title, n.body) for n in low + empty_] == [
+            ("Akku schwach", "Noch 15% · etwa 40 Min."),
+            ("Akku fast leer", "Noch 5% · etwa 1 Std. 15 Min. (erste Schätzung) – lade den Controller auf.")]
+    finally:
+        i18n.set_language("pt")
+
+
+def test_notice_leaves_out_an_old_estimate_or_one_from_before_a_charge(tmp_path):
+    from novalite.ui_painel.controller import STALE, Controller
+    now = [1000.0]
+    c = Controller(tmp_path / "h.db", lambda: now[0])
+    try:
+        c._estimated(Remaining(2400, "high"), 1000.0)
+        assert c.estimate(1000.0 + STALE) == Remaining(2400, "high") and c.estimate(1001.0 + STALE) is None
+        c._estimated(None, 1000.0)
+        assert c.estimate(1000.0) is None
+        c._estimated(Remaining(2400, "high"), 1000.0)
+        now[0] = 1010.0
+        c.accept(Status(True, battery=Battery(40, True)))           # plugged in after it was reckoned
+        now[0] = 1020.0
+        c.accept(Status(True, battery=Battery(40, False)))
+        assert c.estimate(1020.0) is None
+        c._estimated(Remaining(1800, "high"), 1030.0)               # the next one, after the charge
+        assert c.estimate(1040.0) == Remaining(1800, "high")
+    finally:
+        c.close()
+
+
+def test_controller_puts_the_time_left_in_the_low_battery_notice(tmp_path):
+    from novalite.ui_painel.controller import Controller
+    now, notices = [1000.0], []
+    c = Controller(tmp_path / "h.db", lambda: now[0])
+    c.notice.connect(notices.append)
+    try:
+        c._estimated(Remaining(2400, "high"), 1000.0)
+        c.accept(Status(True, battery=Battery(15, False)))
+        assert [n.body for n in notices] == ["15% restantes · cerca de 40 min"]
+    finally:
+        c.close()
+
+
 def test_full_charge():
     assert feed(Alerts(full_enabled=True), (99, True), (100, False), (100, False)) == [("Carga completa", "Já pode tirar o cabo.")]
     assert feed(Alerts(full_enabled=True), (60, True), (60, False)) == []

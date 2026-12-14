@@ -214,7 +214,8 @@ def test_a_payload_that_fills_the_fragments_ends_with_an_empty_one():
 
 
 def test_fixed_packets():
-    assert a5.CONTROLLER_QUERIES == {0xD3: frame(0xD3), 0xD6: frame(0xD6)}
+    assert a5.CONTROLLER_QUERIES == {0xD3: frame(0xD3), 0xD6: frame(0xD6), 0xE2: frame(0xE2)}
+    assert a5.CONTROLLER_QUERIES[0xE2] == a5.QUERIES[0xE2] == bytes.fromhex("a504e28b")
     assert a5.CONTROLLER_QUERIES[0xD6] == bytes.fromhex("a504d67f")
     assert a5.CONTROLLER_QUERIES[0xD3] == bytes.fromhex("a504d37c")
     assert a5.PERSIST == frame(0x0E) == bytes.fromhex("a5040eb7")
@@ -323,6 +324,8 @@ class FakeController:
             if ok:
                 self.profile = data
             out = [frame(0xD7, b"\0" if ok else b"\1")]
+        elif cmd == 0xE2:
+            out = [frame(0xE2, V70_IDENTITY)]
         elif cmd == 0x0E:
             self.persisted += 1
             out = [frame(0x0E, b"\0")]
@@ -335,6 +338,7 @@ class FakeController:
 
 
 T = 0.05
+V70_IDENTITY = bytes.fromhex("700000") + b"ZJ-T4N_LI"       # t80b, 3.2: the name cut to nine letters
 
 
 def test_read_write_persist_round_trip():
@@ -362,6 +366,19 @@ def test_capacity():
     assert prof.capacity(FakeController(), T) == (900, 240, 660)
 
 
+def test_identity():
+    dev = FakeController(noise=[frame(0x04, b"\x3b\x00")])
+    assert prof.identity(dev, T) == a5.Identity(70, "ZJ-T4N_LI")
+    assert dev.written == [bytes.fromhex("a504e28b")]
+
+
+def test_a_short_identity_is_an_error():
+    dev = FakeController()
+    dev.reply_to = lambda cmd, data: dev.queue.append(frame(0xE2, b"\x70"))
+    with pytest.raises(SessionError, match="E2"):
+        prof.identity(dev, T)
+
+
 def test_write_takes_only_a_profile():
     with pytest.raises(TypeError):
         prof.write(FakeController(), SAMPLE, T)
@@ -374,7 +391,7 @@ def test_write_reports_a_refused_crc():
         prof.write(dev, Profile(SAMPLE), T)
 
 
-@pytest.mark.parametrize("call", [prof.read, prof.persist, prof.capacity,
+@pytest.mark.parametrize("call", [prof.read, prof.persist, prof.capacity, prof.identity,
                                   lambda dev, t: prof.write(dev, Profile(SAMPLE), t)])
 def test_silence_is_an_error(call):
     with pytest.raises(SessionError, match="No reply"):

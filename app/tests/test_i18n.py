@@ -43,4 +43,4 @@ def test_unknown_language_follows_windows(monkeypatch):
 def test_worker_speaks_the_chosen_language():
     from novalite.ui_instalador.worker import ElevatedJob
     i18n.set_language("es")
-    assert ElevatedJob("a", "b", "c")._args[-1] == "es"
+    assert ElevatedJob("a", "b", "c")._args[3] == "es"

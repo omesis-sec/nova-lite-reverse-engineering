@@ -18,6 +18,33 @@ TEXTS = {
         "Firmware V16 que también lee la batería del mando a través del dongle.",
     "Firmware oficial V16": "Firmware oficial V16",
     "Sem modificações.": "Sin modificaciones.",
+    "Este firmware é do dongle, não do controle.": "Este firmware es del dongle, no del mando.",
+    "Este firmware do controle é de outra versão ou foi modificado. Só a V70 oficial foi testada.":
+        "Este firmware del mando es de otra versión o fue modificado. Solo se probó la V70 oficial.",
+    "Este arquivo não é o firmware do controle do Nova Lite ou está danificado.":
+        "Este archivo no es el firmware del mando Nova Lite o está dañado.",
+    "Patch do turbo": "Parche del turbo",
+    "Firmware V70 sem os atalhos do turbo (M + botão e M duas vezes). O turbo continua na aba Controle, pelo cabo.":
+        "Firmware V70 sin los atajos del turbo (M + botón y M dos veces). El turbo sigue en la pestaña Mando, por cable.",
+    "Firmware oficial V70": "Firmware oficial V70",
+    "Patch do LED: alertas em degraus": "Parche del LED: avisos escalonados",
+    "Firmware V70 com o aviso de bateria fraca em degraus: mais frequente conforme a bateria cai.":
+        "Firmware V70 con el aviso de batería baja escalonado: más frecuente a medida que baja la batería.",
+    "Patch do LED: cor pela bateria": "Parche del LED: color según la batería",
+    "Firmware V70 com a cor do LED pelo nível da bateria e o aviso de bateria fraca em degraus.":
+        "Firmware V70 con el color del LED según el nivel de batería y el aviso de batería baja escalonado.",
+    "Patch do turbo e do LED: alertas em degraus": "Parche del turbo y del LED: avisos escalonados",
+    "Firmware V70 sem os atalhos do turbo e com o aviso de bateria fraca em degraus.":
+        "Firmware V70 sin los atajos del turbo y con el aviso de batería baja escalonado.",
+    "Patch do turbo e do LED: cor pela bateria": "Parche del turbo y del LED: color según la batería",
+    "Firmware V70 sem os atalhos do turbo, com a cor do LED pelo nível da bateria e o aviso em degraus.":
+        "Firmware V70 sin los atajos del turbo, con el color del LED según el nivel de batería y el aviso escalonado.",
+    "Alertas em degraus": "Avisos escalonados",
+    "O LED fica na cor do modo. Com 25% de bateria ou menos, ele pisca duas vezes a cada 10 s; com 15% ou menos, a cada 7 s; com 5% ou menos, a cada 4 s.":
+        "El LED mantiene el color del modo. Con 25% de batería o menos, parpadea dos veces cada 10 s; con 15% o menos, cada 7 s; con 5% o menos, cada 4 s.",
+    "Cor pela bateria": "Color según la batería",
+    "A cor do LED mostra a bateria no lugar da cor do modo: verde acima de 50%, amarelo até 50%, laranja até 25% e vermelho até 10%. Os avisos são os mesmos dos alertas em degraus.":
+        "El color del LED muestra la batería en lugar del color del modo: verde por encima del 50%, amarillo hasta el 50%, naranja hasta el 25% y rojo hasta el 10%. Los avisos son los mismos que en los avisos escalonados.",
     "O servidor enviou um arquivo inesperado.": "El servidor envió un archivo inesperado.",
     "O arquivo baixado não é o esperado e foi descartado.": "El archivo descargado no es el esperado y se descartó.",
     "O download foi interrompido.": "La descarga se interrumpió.",
@@ -31,6 +58,19 @@ TEXTS = {
         "Dispositivo desconocido en modo de actualización ({chip}). No se grabó nada.",
     "Este arquivo não é um dos firmwares conhecidos. Nada foi gravado.":
         "Este archivo no es uno de los firmwares conocidos. No se grabó nada.",
+    "Aparelho de destino desconhecido ({target}). Nada foi gravado.":
+        "Dispositivo de destino desconocido ({target}). No se grabó nada.",
+    "Nenhum controle em modo de atualização foi encontrado.": "No se encontró ningún mando en modo de actualización.",
+    "Há mais de um aparelho em modo de atualização. Deixe só o controle conectado.":
+        "Hay más de un dispositivo en modo de actualización. Deja conectado solo el mando.",
+    "O aparelho em modo de atualização é o dongle, não o controle. Nada foi gravado.":
+        "El dispositivo en modo de actualización es el dongle, no el mando. No se grabó nada.",
+    "Este firmware é do controle, não do dongle. Nada foi gravado.":
+        "Este firmware es del mando, no del dongle. No se grabó nada.",
+    "Este firmware é do dongle, não do controle. Nada foi gravado.":
+        "Este firmware es del dongle, no del mando. No se grabó nada.",
+    "O pedido de gravação não diz o aparelho. Nada foi gravado.":
+        "La solicitud de grabación no indica el dispositivo. No se grabó nada.",
     "O firmware ({wanted}) não é deste aparelho ({actual}). Nada foi gravado.":
         "El firmware ({wanted}) no es de este dispositivo ({actual}). No se grabó nada.",
     "O aparelho mudou durante a verificação. Nada foi gravado.":
@@ -296,6 +336,9 @@ TEXTS = {
     "Bateria quase no fim": "Batería casi agotada",
     "{level} restantes": "Quedan {level}",
     "{level} restantes. Carregue o controle.": "Quedan {level}. Carga el mando.",
+    "{level} restantes · cerca de {time}": "Quedan {level} · cerca de {time}",
+    "{level} restantes · cerca de {time}. Carregue o controle.":
+        "Quedan {level} · cerca de {time}. Carga el mando.",
     "Já pode tirar o cabo.": "Ya puedes desconectar el cable.",
     "O painel continua aberto": "El panel sigue abierto",
     "Ele fica perto do relógio. Para encerrar, use Sair no menu do ícone.":
@@ -317,8 +360,6 @@ TEXTS = {
     "Externa": "Externa",
     "Turbo no {button}": "Turbo en {button}",
     "Turbo": "Turbo",
-    "O atalho M + botão continua ligando e desligando o turbo no controle.":
-        "El atajo M + botón sigue activando y desactivando el turbo en el mando.",
     "Aplicar": "Aplicar",
     "Desfazer": "Deshacer",
     "Salvar": "Guardar",
@@ -340,4 +381,61 @@ TEXTS = {
         "El mando no lo confirmó. Revisa el cable y vuelve a intentarlo.",
     "Enviando ao controle…": "Enviando al mando…",
     "Salvando…": "Guardando…",
+    # Task 04 of 0.6.0: the installer flashes the controller.
+    "A gravação substitui o firmware do controle. Se ela falhar, não há garantia de recuperar o controle sem abri-lo. Carregue a bateria antes, use o cabo direto no computador e não mexa no controle até o fim.":
+        "La grabación sustituye el firmware del mando. Si falla, no hay garantía de recuperar el mando sin abrirlo. Carga la batería antes, conecta el cable directamente al equipo y no toques el mando hasta el final.",
+    "Aguardando o controle pelo cabo…": "Esperando el mando por cable…",
+    "Aguardando o controle…": "Esperando el mando…",
+    "Antes de gravar no controle": "Antes de grabar en el mando",
+    "Aparelho": "Dispositivo",
+    "Bloquear o atalho do turbo": "Bloquear el atajo del turbo",
+    "Clique em Tentar de novo, sem desconectar o controle. Se ele não for mais encontrado, ponha-o de novo no modo de atualização (M + B + X). Se ele não entrar, a gravação não pode ser refeita por aqui.":
+        "Haz clic en Reintentar, sin desconectar el mando. Si ya no se encuentra, vuelve a ponerlo en modo de actualización (M + B + X). Si no entra, la grabación no se puede repetir desde aquí.",
+    "Controle conectado pelo cabo.": "Mando conectado por cable.",
+    "Controle conectado pelo cabo: {version}": "Mando conectado por cable: {version}",
+    "Controle conectado, mas a versão não foi confirmada.": "Mando conectado, pero no se confirmó la versión.",
+    "Controle em modo de atualização": "Mando en modo de actualización",
+    "Controle em modo de atualização (unidade {letter}:).": "Mando en modo de actualización (unidad {letter}:).",
+    "Controle não conectado pelo cabo. Você pode preparar os arquivos mesmo assim.":
+        "Mando no conectado por cable. Puedes preparar los archivos de todos modos.",
+    "Desligue o controle e desconecte o cabo dele do computador.": "Apaga el mando y desconecta su cable del equipo.",
+    "Entendo que gravar firmware tem risco e que não devo desconectar nem mexer no controle durante a gravação":
+        "Entiendo que grabar firmware tiene riesgos y que no debo desconectar ni tocar el mando durante la grabación",
+    "Firmware do controle": "Firmware del mando",
+    "Firmware oficial V70 conferido.": "Firmware oficial V70 comprobado.",
+    "Firmware original V70 reconhecido.": "Firmware original V70 reconocido.",
+    "Gravar no controle": "Grabar en el mando",
+    "LED": "LED",
+    "LED: {mode}": "LED: {mode}",
+    "LED original": "LED original",
+    "Nada é gravado no controle nesta etapa.": "En este paso no se graba nada en el mando.",
+    "No firmware oficial, o atalho M + botão também liga e desliga o turbo.":
+        "Con el firmware oficial, el atajo M + botón también activa y desactiva el turbo.",
+    "Não desconecte nem mexa no controle": "No desconectes ni toques el mando",
+    "O LED novo ({mode}) foi gravado, mas o controle não tem como informar isso. Confira pela cor e pelos avisos conforme a bateria descer.":
+        "Se grabó el LED nuevo ({mode}), pero el mando no puede informarlo. Compruébalo por el color y los avisos a medida que baje la batería.",
+    "O bloqueio do atalho do turbo foi gravado, mas o controle não tem como informar isso. Para testar: com um botão sem turbo, segure M, toque no botão, solte-o e só depois solte o M. O botão deve continuar sem turbo.":
+        "Se grabó el bloqueo del atajo del turbo, pero el mando no puede informarlo. Para probarlo: con un botón sin turbo, mantén M, toca el botón, suéltalo y solo después suelta M. El botón debe seguir sin turbo.",
+    "O controle informa {version} ({name}), não a V70 gravada. Grave de novo.":
+        "El mando informa {version} ({name}), no la V70 grabada. Vuelve a grabar.",
+    "O controle reinicia sozinho depois da gravação. Deixe o cabo conectado; se ele não aparecer em alguns segundos, ligue-o pelo botão HOME.":
+        "El mando se reinicia solo después de la grabación. Deja el cable conectado; si no aparece en unos segundos, enciéndelo con el botón HOME.",
+    "Patches: desativados": "Parches: desactivados",
+    "Patches: {names}": "Parches: {names}",
+    "Procurando o controle pelo cabo…": "Buscando el mando por cable…",
+    "Segure M + B + X (o M fica abaixo do direcional) e conecte o cabo direto numa porta USB do computador, sem hub.":
+        "Mantén pulsados M + B + X (M está debajo de la cruceta) y conecta el cable directamente a un puerto USB del equipo, sin hub.",
+    "Um firmware oficial do controle (.ufw), versão V70, que você já tem.":
+        "Un firmware oficial del mando (.ufw), versión V70, que ya tienes.",
+    "V70 informada pelo firmware.": "V70 informada por el firmware.",
+    "Controle conectado pelo cabo: {version}. O instalador só grava o controle que tem a V70.":
+        "Mando conectado por cable: {version}. El instalador solo graba un mando que tenga la V70.",
+    "Ligue o controle e conecte-o ao computador pelo cabo, direto numa porta USB, sem hub. O instalador confere a versão dele antes de pedir o modo de atualização.":
+        "Enciende el mando y conéctalo al equipo por cable, directamente a un puerto USB, sin hub. El instalador comprueba su versión antes de pedir el modo de actualización.",
+    "O controle informa {version}, não a V70. O instalador só grava a V70, e gravar trocaria a versão dele. Nada será gravado.":
+        "El mando informa {version}, no la V70. El instalador solo graba la V70, y grabar cambiaría su versión. No se grabará nada.",
+    "O controle já está no modo de atualização, e a versão dele não foi conferida antes. Nada será gravado. Para sair desse modo, segure o HOME por uns 10 segundos; depois ligue-o normalmente pelo cabo e volte a esta etapa.":
+        "El mando ya está en modo de actualización y su versión no se comprobó antes. No se grabará nada. Para salir de este modo, mantén pulsado HOME unos 10 segundos; después enciéndelo normalmente por cable y vuelve a este paso.",
+    "O controle não respondeu pelo cabo. Nada será gravado. Conecte-o ligado, com um cabo de dados, direto no computador.":
+        "El mando no respondió por cable. No se grabará nada. Conéctalo encendido, con un cable de datos, directamente al equipo.",
 }

@@ -14,6 +14,31 @@ TEXTS = {
     "Firmware V16 com a leitura da bateria do controle pelo dongle.": "V16 固件，并可通过接收器读取手柄电量。",
     "Firmware oficial V16": "官方 V16 固件",
     "Sem modificações.": "未修改。",
+    "Este firmware é do dongle, não do controle.": "这是接收器的固件，不是手柄的固件。",
+    "Este firmware do controle é de outra versão ou foi modificado. Só a V70 oficial foi testada.":
+        "这个手柄固件是其他版本或已被修改。只测试过官方 V70。",
+    "Este arquivo não é o firmware do controle do Nova Lite ou está danificado.": "此文件不是 Nova Lite 手柄的固件，或已损坏。",
+    "Patch do turbo": "连发补丁",
+    "Firmware V70 sem os atalhos do turbo (M + botão e M duas vezes). O turbo continua na aba Controle, pelo cabo.":
+        "V70 固件，去掉连发快捷键（M + 按键和连按两次 M）。连发仍可在“手柄”页通过数据线设置。",
+    "Firmware oficial V70": "官方 V70 固件",
+    "Patch do LED: alertas em degraus": "LED 补丁：分级提醒",
+    "Firmware V70 com o aviso de bateria fraca em degraus: mais frequente conforme a bateria cai.":
+        "V70 固件，低电量提醒分级：电量越低，提醒越频繁。",
+    "Patch do LED: cor pela bateria": "LED 补丁：按电量显示颜色",
+    "Firmware V70 com a cor do LED pelo nível da bateria e o aviso de bateria fraca em degraus.":
+        "V70 固件，LED 颜色随电量变化，低电量提醒分级。",
+    "Patch do turbo e do LED: alertas em degraus": "连发和 LED 补丁：分级提醒",
+    "Firmware V70 sem os atalhos do turbo e com o aviso de bateria fraca em degraus.": "V70 固件，去掉连发快捷键，低电量提醒分级。",
+    "Patch do turbo e do LED: cor pela bateria": "连发和 LED 补丁：按电量显示颜色",
+    "Firmware V70 sem os atalhos do turbo, com a cor do LED pelo nível da bateria e o aviso em degraus.":
+        "V70 固件，去掉连发快捷键，LED 颜色随电量变化，提醒分级。",
+    "Alertas em degraus": "分级提醒",
+    "O LED fica na cor do modo. Com 25% de bateria ou menos, ele pisca duas vezes a cada 10 s; com 15% ou menos, a cada 7 s; com 5% ou menos, a cada 4 s.":
+        "LED 保持模式颜色。电量 25% 或以下时，每 10 秒闪两下；15% 或以下时，每 7 秒；5% 或以下时，每 4 秒。",
+    "Cor pela bateria": "按电量显示颜色",
+    "A cor do LED mostra a bateria no lugar da cor do modo: verde acima de 50%, amarelo até 50%, laranja até 25% e vermelho até 10%. Os avisos são os mesmos dos alertas em degraus.":
+        "LED 颜色显示电量，取代模式颜色：50% 以上绿色，50% 及以下黄色，25% 及以下橙色，10% 及以下红色。提醒与分级提醒相同。",
     "O servidor enviou um arquivo inesperado.": "服务器发送了意外的文件。",
     "O arquivo baixado não é o esperado e foi descartado.": "下载的文件与预期不符，已丢弃。",
     "O download foi interrompido.": "下载已中断。",
@@ -23,6 +48,13 @@ TEXTS = {
     "O aparelho em modo de atualização é o controle, não o dongle. Nada foi gravado.": "处于更新模式的是手柄，不是接收器。未写入任何内容。",
     "Aparelho desconhecido em modo de atualização ({chip}). Nada foi gravado.": "更新模式下的设备未知 ({chip})。未写入任何内容。",
     "Este arquivo não é um dos firmwares conhecidos. Nada foi gravado.": "此文件不是已知固件。未写入任何内容。",
+    "Aparelho de destino desconhecido ({target}). Nada foi gravado.": "目标设备未知 ({target})。未写入任何内容。",
+    "Nenhum controle em modo de atualização foi encontrado.": "未找到处于更新模式的手柄。",
+    "Há mais de um aparelho em modo de atualização. Deixe só o controle conectado.": "有多个设备处于更新模式。请只连接手柄。",
+    "O aparelho em modo de atualização é o dongle, não o controle. Nada foi gravado.": "处于更新模式的是接收器，不是手柄。未写入任何内容。",
+    "Este firmware é do controle, não do dongle. Nada foi gravado.": "此固件属于手柄，不是接收器。未写入任何内容。",
+    "Este firmware é do dongle, não do controle. Nada foi gravado.": "此固件属于接收器，不是手柄。未写入任何内容。",
+    "O pedido de gravação não diz o aparelho. Nada foi gravado.": "写入请求未指明设备。未写入任何内容。",
     "O firmware ({wanted}) não é deste aparelho ({actual}). Nada foi gravado.":
         "固件 ({wanted}) 不适用于此设备 ({actual})。未写入任何内容。",
     "O aparelho mudou durante a verificação. Nada foi gravado.": "检查期间设备发生变化。未写入任何内容。",
@@ -267,6 +299,9 @@ TEXTS = {
     "Bateria quase no fim": "电量即将耗尽",
     "{level} restantes": "剩余 {level}",
     "{level} restantes. Carregue o controle.": "剩余 {level}。请为手柄充电。",
+    "{level} restantes · cerca de {time}": "剩余 {level} · 约 {time}",
+    "{level} restantes · cerca de {time}. Carregue o controle.":
+        "剩余 {level} · 约 {time}。请为手柄充电。",
     "Já pode tirar o cabo.": "现在可以拔下线缆了。",
     "O painel continua aberto": "面板仍在运行",
     "Ele fica perto do relógio. Para encerrar, use Sair no menu do ícone.": "它在时钟旁。要退出，请在图标菜单中选择“退出”。",
@@ -285,7 +320,6 @@ TEXTS = {
     "Externa": "外",
     "Turbo no {button}": "{button} 连发",
     "Turbo": "连发",
-    "O atalho M + botão continua ligando e desligando o turbo no controle.": "在手柄上按 M + 按键仍可开关连发。",
     "Aplicar": "应用",
     "Desfazer": "撤销",
     "Salvar": "保存",
@@ -305,4 +339,58 @@ TEXTS = {
     "O controle não confirmou. Confira o cabo e tente de novo.": "手柄没有确认。请检查数据线后重试。",
     "Enviando ao controle…": "正在发送到手柄…",
     "Salvando…": "正在保存…",
+    # Task 04 of 0.6.0: the installer flashes the controller.
+    "A gravação substitui o firmware do controle. Se ela falhar, não há garantia de recuperar o controle sem abri-lo. Carregue a bateria antes, use o cabo direto no computador e não mexa no controle até o fim.":
+        "写入会替换手柄的固件。如果写入失败，不保证能在不拆开手柄的情况下恢复。请先充好电，用数据线直接连接电脑，写入结束前不要动手柄。",
+    "Aguardando o controle pelo cabo…": "正在等待有线连接的手柄…",
+    "Aguardando o controle…": "正在等待手柄…",
+    "Antes de gravar no controle": "写入手柄前请注意",
+    "Aparelho": "设备",
+    "Bloquear o atalho do turbo": "禁用连发快捷键",
+    "Clique em Tentar de novo, sem desconectar o controle. Se ele não for mais encontrado, ponha-o de novo no modo de atualização (M + B + X). Se ele não entrar, a gravação não pode ser refeita por aqui.":
+        "请点击“重试”，不要拔下手柄。如果找不到手柄，请让它重新进入更新模式（M + B + X）。如果它无法进入，就无法在这里重新写入。",
+    "Controle conectado pelo cabo.": "手柄已通过数据线连接。",
+    "Controle conectado pelo cabo: {version}": "手柄已通过数据线连接：{version}",
+    "Controle conectado, mas a versão não foi confirmada.": "手柄已连接，但未能确认版本。",
+    "Controle em modo de atualização": "让手柄进入更新模式",
+    "Controle em modo de atualização (unidade {letter}:).": "手柄已进入更新模式（驱动器 {letter}:）。",
+    "Controle não conectado pelo cabo. Você pode preparar os arquivos mesmo assim.": "手柄未通过数据线连接。您仍可先准备文件。",
+    "Desligue o controle e desconecte o cabo dele do computador.": "关闭手柄，并从电脑上拔下它的数据线。",
+    "Entendo que gravar firmware tem risco e que não devo desconectar nem mexer no controle durante a gravação":
+        "我了解写入固件有风险，且写入期间不得拔下或触碰手柄",
+    "Firmware do controle": "手柄固件",
+    "Firmware oficial V70 conferido.": "官方 V70 固件已验证。",
+    "Firmware original V70 reconhecido.": "已识别原版 V70 固件。",
+    "Gravar no controle": "写入手柄",
+    "LED": "LED",
+    "LED: {mode}": "LED：{mode}",
+    "LED original": "原版 LED",
+    "Nada é gravado no controle nesta etapa.": "此步骤不会向手柄写入任何内容。",
+    "No firmware oficial, o atalho M + botão também liga e desliga o turbo.": "使用官方固件时，M + 按键快捷键也能开关连发。",
+    "Não desconecte nem mexa no controle": "请勿拔下或触碰手柄",
+    "O LED novo ({mode}) foi gravado, mas o controle não tem como informar isso. Confira pela cor e pelos avisos conforme a bateria descer.":
+        "新的 LED（{mode}）已写入，但手柄无法报告这一点。请在电量下降时通过颜色和提醒确认。",
+    "O bloqueio do atalho do turbo foi gravado, mas o controle não tem como informar isso. Para testar: com um botão sem turbo, segure M, toque no botão, solte-o e só depois solte o M. O botão deve continuar sem turbo.":
+        "已写入连发快捷键的禁用，但手柄无法报告这一点。测试方法：选一个未开连发的按键，按住 M，点一下该按键，松开它，然后再松开 M。该按键应仍然没有连发。",
+    "O controle informa {version} ({name}), não a V70 gravada. Grave de novo.":
+        "手柄报告的是 {version}（{name}），不是写入的 V70。请重新写入。",
+    "O controle reinicia sozinho depois da gravação. Deixe o cabo conectado; se ele não aparecer em alguns segundos, ligue-o pelo botão HOME.":
+        "写入后手柄会自动重启。请保持数据线连接；如果几秒后仍未出现，请按 HOME 键开机。",
+    "Patches: desativados": "补丁：关",
+    "Patches: {names}": "补丁：{names}",
+    "Procurando o controle pelo cabo…": "正在查找有线连接的手柄…",
+    "Segure M + B + X (o M fica abaixo do direcional) e conecte o cabo direto numa porta USB do computador, sem hub.":
+        "按住 M + B + X（M 在方向键下方），把数据线直接插到电脑的 USB 口，不要经过集线器。",
+    "Um firmware oficial do controle (.ufw), versão V70, que você já tem.": "您已有的官方手柄固件 (.ufw)，V70 版本。",
+    "V70 informada pelo firmware.": "固件报告的版本为 V70。",
+    "Controle conectado pelo cabo: {version}. O instalador só grava o controle que tem a V70.":
+        "手柄已通过数据线连接：{version}。安装程序只写入装有 V70 的手柄。",
+    "Ligue o controle e conecte-o ao computador pelo cabo, direto numa porta USB, sem hub. O instalador confere a versão dele antes de pedir o modo de atualização.":
+        "打开手柄，用数据线直接连接到电脑的 USB 口，不要经过集线器。安装程序会先确认它的版本，再请您进入更新模式。",
+    "O controle informa {version}, não a V70. O instalador só grava a V70, e gravar trocaria a versão dele. Nada será gravado.":
+        "手柄报告的是 {version}，不是 V70。安装程序只写入 V70，写入会改变它的版本。不会写入任何内容。",
+    "O controle já está no modo de atualização, e a versão dele não foi conferida antes. Nada será gravado. Para sair desse modo, segure o HOME por uns 10 segundos; depois ligue-o normalmente pelo cabo e volte a esta etapa.":
+        "手柄已处于更新模式，但之前未确认它的版本。不会写入任何内容。要退出此模式，请按住 HOME 键约 10 秒；然后正常开机并用数据线连接，再回到这一步。",
+    "O controle não respondeu pelo cabo. Nada será gravado. Conecte-o ligado, com um cabo de dados, direto no computador.":
+        "手柄没有通过数据线响应。不会写入任何内容。请在开机状态下用数据线直接连接电脑。",
 }

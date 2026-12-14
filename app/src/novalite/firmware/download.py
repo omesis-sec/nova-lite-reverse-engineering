@@ -6,9 +6,10 @@ from urllib.request import Request, urlopen
 
 from ..device import jl_dll
 from ..i18n import tr
-from .catalog import DONGLE_V16_SHA256
+from .catalog import CONTROLLER, CONTROLLER_V70_SHA256, DONGLE, DONGLE_V16_SHA256
 
 FIRMWARE_URL = "https://cdn.shopify.com/s/files/1/2241/8433/files/T4N_dog_V16_update_2025-07-16.ufw"
+CONTROLLER_FIRMWARE_URL = "https://cdn.shopify.com/s/files/1/2241/8433/files/T4N_lite_V70_2025-07-16.ufw"
 TOOL_URL = "https://doc.xiaoji.com/ueditor/php/upload/file/20231208/1702035432333431.zip"      # the manual updater
 TIMEOUT, CHUNK, LIMIT = 20, 32 * 1024, 8 * 1024 * 1024
 ZIP_ENTRY = struct.Struct("<IHHHHHIIIHH")
@@ -51,9 +52,11 @@ def _fetch(url, open_, use):
         raise DownloadError(tr("Não foi possível baixar do site da GameSir: {error}", error=e)) from e
 
 
-def firmware(progress=lambda percent: None, open_=_open):
-    """The bytes of the official dongle firmware V16."""
-    return _check(_fetch(FIRMWARE_URL, open_, lambda r: _read(r, int(r.headers["Content-Length"]), progress)), DONGLE_V16_SHA256)
+def firmware(progress=lambda percent: None, open_=_open, target=DONGLE):
+    """The bytes of the official firmware of `target`: V16 for the dongle, V70 for the controller."""
+    url, sha256 = {DONGLE: (FIRMWARE_URL, DONGLE_V16_SHA256),
+                   CONTROLLER: (CONTROLLER_FIRMWARE_URL, CONTROLLER_V70_SHA256)}[target]
+    return _check(_fetch(url, open_, lambda r: _read(r, int(r.headers["Content-Length"]), progress)), sha256)
 
 
 def tool(folder, progress=lambda percent: None, open_=_open):

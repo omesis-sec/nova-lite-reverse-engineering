@@ -13,6 +13,8 @@ from novalite.battery.store import Store
 from novalite.device import dongle
 from novalite.i18n import tr
 
+from .pages.battery import duration
+
 DAY = 86400
 CHART_DAYS, ESTIMATE_DAYS = 30, 60
 ESTIMATE_EVERY, HEALTH_EVERY = 60, 1800
@@ -22,6 +24,8 @@ RECORD_GAP = 10         # seconds at least between two readings kept, unless cha
 
 
 CRITICAL = 5            # percent
+STALE = 3 * ESTIMATE_EVERY  # seconds after which an estimate is too old for a notice; a new one comes once a minute
+                            # while the dongle reads the controller
 
 # What a reading says about the controller.
 ON_DONGLE, ON_BLUETOOTH = "dongle", "bluetooth"
@@ -139,7 +143,8 @@ class Alerts:
             self._last = status.battery
         return notices
 
-    def update(self, battery):
+    def update(self, battery, estimate=None):
+        """The notices for this level. The estimate (a Remaining or None) adds the time left to the low battery ones."""
         if battery is None:
             return []
         notices = []
@@ -150,20 +155,34 @@ class Alerts:
             if self._warned is None or level < self._warned:
                 self._warned = level
                 if self.low_enabled:
-                    notices.append(
-                        Notice(ALMOST_EMPTY, tr("Bateria quase no fim"),
-                               tr("{level} restantes. Carregue o controle.", level=battery.text), battery)
-                        if level == CRITICAL else
-                        Notice(LOW, tr("Bateria baixa"), tr("{level} restantes", level=battery.text), battery))
+                    notices.append(self._low(level, battery, estimate))
         if self._was_charging and not battery.charging and battery.percent == 100 and self.full_enabled:
             notices.append(Notice(FULL, tr("Carga completa"), tr("Já pode tirar o cabo."), battery))
         self._was_charging = battery.charging
         return notices
 
+    @staticmethod
+    def _low(level, battery, estimate):
+        # By Bluetooth there is no history, so no time; under a minute, the time says nothing.
+        time = None
+        if battery.exact and estimate is not None and estimate.seconds >= 60:
+            time = duration(estimate.seconds)
+            if estimate.confidence == "low":        # as the Battery page says it
+                time = f"{time} ({tr('estimativa inicial')})"
+        level_text = battery.text
+        if level == CRITICAL:
+            body = (tr("{level} restantes · cerca de {time}. Carregue o controle.", level=level_text, time=time)
+                    if time else tr("{level} restantes. Carregue o controle.", level=level_text))
+            return Notice(ALMOST_EMPTY, tr("Bateria quase no fim"), body, battery)
+        body = (tr("{level} restantes · cerca de {time}", level=level_text, time=time)
+                if time else tr("{level} restantes", level=level_text))
+        return Notice(LOW, tr("Bateria baixa"), body, battery)
+
 
 class _HistoryWorker(QObject):
     result = Signal(object, object, object, object)     # readings for the chart, Remaining or None, Health, and the
                                                         # time to a full charge: Remaining or None
+    estimated = Signal(object, float)                   # a new time left (Remaining or None), and when it was reckoned
     finished = Signal()
 
     def __init__(self, path, clock):
@@ -187,6 +206,7 @@ class _HistoryWorker(QObject):
         if abs(now - self.estimated_at) >= ESTIMATE_EVERY:
             readings = self.store.readings(since=now - ESTIMATE_DAYS * DAY)
             self.estimate, self.charge, self.estimated_at = remaining(readings, now), to_full(readings, now), now
+            self.estimated.emit(self.estimate, now)
         self.result.emit(self.store.readings(since=now - CHART_DAYS * DAY), self.estimate, self.health, self.charge)
 
     @Slot(object)
@@ -233,6 +253,8 @@ class Controller(QObject):
         self._recorded, self._recorded_at = None, 0
         self.alerts = Alerts()
         self.level = Level()        # what the screen, the tray and the alerts show; the history keeps the readings
+        self._estimate, self._estimated_at = None, float("-inf")
+        self._charging_at = float("-inf")       # when the level shown last said charging
         self._thread = QThread()
         self._worker = _HistoryWorker(path, clock)
         self._worker.moveToThread(self._thread)
@@ -241,11 +263,23 @@ class Controller(QObject):
                              (self.clear, self._worker.clear), (self._stop, self._worker.stop)):
             signal.connect(slot, queued)
         self._worker.result.connect(self.history)
+        self._worker.estimated.connect(self._estimated)
         self._worker.finished.connect(self._thread.quit, Qt.ConnectionType.DirectConnection)
         self._thread.start()
 
     def load(self):
         self._load.emit()
+
+    @Slot(object, float)
+    def _estimated(self, estimate, at):
+        self._estimate, self._estimated_at = estimate, at
+
+    def estimate(self, now):
+        """The time left for a notice, or None when there is none worth telling: one reckoned before the last charge,
+        or more than STALE ago."""
+        if self._estimate is None or self._estimated_at <= self._charging_at or abs(now - self._estimated_at) > STALE:
+            return None
+        return self._estimate
 
     @Slot(object)
     def accept(self, status):
@@ -253,7 +287,9 @@ class Controller(QObject):
         shown = self.level.update(battery, now)
         if shown != battery:
             status = replace(status, battery=shown)
-        for notice in self.alerts.connection(status, now) + self.alerts.update(shown):
+        if shown is not None and shown.charging:
+            self._charging_at = now
+        for notice in self.alerts.connection(status, now) + self.alerts.update(shown, self.estimate(now)):
             self.notice.emit(notice)
         self.changed.emit(status)
         last, elapsed = self._recorded, abs(now - self._recorded_at)

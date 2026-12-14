@@ -269,7 +269,7 @@ class AdjustSection(QWidget):
         column.addSpacing(Space.M)
         column.addWidget(Text(tr("Turbo")))
         column.addSpacing(2)
-        column.addWidget(Text(tr("O atalho M + botão continua ligando e desligando o turbo no controle."), "caption", 2))
+        column.addWidget(Text(tr("No firmware oficial, o atalho M + botão também liga e desliga o turbo."), "caption", 2))
         column.addSpacing(Space.S)
         column.addWidget(grid, 0, Qt.AlignmentFlag.AlignLeft)
         column.addSpacing(Space.M)

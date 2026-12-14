@@ -18,6 +18,33 @@ TEXTS = {
         "V16-Firmware, die auch den Akkustand des Controllers über den Dongle ausliest.",
     "Firmware oficial V16": "Offizielle Firmware V16",
     "Sem modificações.": "Unverändert.",
+    "Este firmware é do dongle, não do controle.": "Diese Firmware ist für den Dongle, nicht für den Controller.",
+    "Este firmware do controle é de outra versão ou foi modificado. Só a V70 oficial foi testada.":
+        "Diese Controller-Firmware ist eine andere Version oder wurde verändert. Nur die offizielle V70 wurde getestet.",
+    "Este arquivo não é o firmware do controle do Nova Lite ou está danificado.":
+        "Diese Datei ist nicht die Firmware des Nova-Lite-Controllers oder sie ist beschädigt.",
+    "Patch do turbo": "Turbo-Patch",
+    "Firmware V70 sem os atalhos do turbo (M + botão e M duas vezes). O turbo continua na aba Controle, pelo cabo.":
+        "V70-Firmware ohne die Turbo-Tastenkürzel (M + Taste und zweimal M). Turbo lässt sich weiter im Tab Controller per Kabel einstellen.",
+    "Firmware oficial V70": "Offizielle Firmware V70",
+    "Patch do LED: alertas em degraus": "LED-Patch: Warnungen in Stufen",
+    "Firmware V70 com o aviso de bateria fraca em degraus: mais frequente conforme a bateria cai.":
+        "V70-Firmware mit gestufter Warnung bei schwachem Akku: häufiger, je weiter der Akku sinkt.",
+    "Patch do LED: cor pela bateria": "LED-Patch: Farbe nach Akku",
+    "Firmware V70 com a cor do LED pelo nível da bateria e o aviso de bateria fraca em degraus.":
+        "V70-Firmware mit LED-Farbe nach Akkustand und gestufter Warnung bei schwachem Akku.",
+    "Patch do turbo e do LED: alertas em degraus": "Turbo- und LED-Patch: Warnungen in Stufen",
+    "Firmware V70 sem os atalhos do turbo e com o aviso de bateria fraca em degraus.":
+        "V70-Firmware ohne die Turbo-Tastenkürzel und mit gestufter Warnung bei schwachem Akku.",
+    "Patch do turbo e do LED: cor pela bateria": "Turbo- und LED-Patch: Farbe nach Akku",
+    "Firmware V70 sem os atalhos do turbo, com a cor do LED pelo nível da bateria e o aviso em degraus.":
+        "V70-Firmware ohne die Turbo-Tastenkürzel, mit LED-Farbe nach Akkustand und gestufter Warnung.",
+    "Alertas em degraus": "Warnungen in Stufen",
+    "O LED fica na cor do modo. Com 25% de bateria ou menos, ele pisca duas vezes a cada 10 s; com 15% ou menos, a cada 7 s; com 5% ou menos, a cada 4 s.":
+        "Die LED behält die Farbe des Modus. Bei 25 % Akku oder weniger blinkt sie alle 10 s zweimal; bei 15 % oder weniger alle 7 s; bei 5 % oder weniger alle 4 s.",
+    "Cor pela bateria": "Farbe nach Akku",
+    "A cor do LED mostra a bateria no lugar da cor do modo: verde acima de 50%, amarelo até 50%, laranja até 25% e vermelho até 10%. Os avisos são os mesmos dos alertas em degraus.":
+        "Die LED-Farbe zeigt den Akku statt der Farbe des Modus: grün über 50 %, gelb bis 50 %, orange bis 25 % und rot bis 10 %. Die Warnungen sind dieselben wie bei den Warnungen in Stufen.",
     "O servidor enviou um arquivo inesperado.": "Der Server hat eine unerwartete Datei gesendet.",
     "O arquivo baixado não é o esperado e foi descartado.":
         "Die heruntergeladene Datei entspricht nicht der erwarteten und wurde verworfen.",
@@ -32,6 +59,19 @@ TEXTS = {
         "Unbekanntes Gerät im Update-Modus ({chip}). Es wurde nichts geschrieben.",
     "Este arquivo não é um dos firmwares conhecidos. Nada foi gravado.":
         "Diese Datei gehört nicht zu den bekannten Firmware-Dateien. Es wurde nichts geschrieben.",
+    "Aparelho de destino desconhecido ({target}). Nada foi gravado.":
+        "Unbekanntes Zielgerät ({target}). Es wurde nichts geschrieben.",
+    "Nenhum controle em modo de atualização foi encontrado.": "Kein Controller im Update-Modus gefunden.",
+    "Há mais de um aparelho em modo de atualização. Deixe só o controle conectado.":
+        "Mehr als ein Gerät ist im Update-Modus. Lass nur den Controller angeschlossen.",
+    "O aparelho em modo de atualização é o dongle, não o controle. Nada foi gravado.":
+        "Das Gerät im Update-Modus ist der Dongle, nicht der Controller. Es wurde nichts geschrieben.",
+    "Este firmware é do controle, não do dongle. Nada foi gravado.":
+        "Diese Firmware ist für den Controller, nicht für den Dongle. Es wurde nichts geschrieben.",
+    "Este firmware é do dongle, não do controle. Nada foi gravado.":
+        "Diese Firmware ist für den Dongle, nicht für den Controller. Es wurde nichts geschrieben.",
+    "O pedido de gravação não diz o aparelho. Nada foi gravado.":
+        "Die Schreibanfrage nennt kein Gerät. Es wurde nichts geschrieben.",
     "O firmware ({wanted}) não é deste aparelho ({actual}). Nada foi gravado.":
         "Die Firmware ({wanted}) passt nicht zu diesem Gerät ({actual}). Es wurde nichts geschrieben.",
     "O aparelho mudou durante a verificação. Nada foi gravado.":
@@ -300,6 +340,9 @@ TEXTS = {
     "Bateria quase no fim": "Akku fast leer",
     "{level} restantes": "Noch {level}",
     "{level} restantes. Carregue o controle.": "Noch {level}. Lade den Controller auf.",
+    "{level} restantes · cerca de {time}": "Noch {level} · etwa {time}",
+    "{level} restantes · cerca de {time}. Carregue o controle.":
+        "Noch {level} · etwa {time} – lade den Controller auf.",
     "Já pode tirar o cabo.": "Du kannst das Kabel jetzt abziehen.",
     "O painel continua aberto": "Das Panel läuft weiter",
     "Ele fica perto do relógio. Para encerrar, use Sair no menu do ícone.":
@@ -321,8 +364,6 @@ TEXTS = {
     "Externa": "Außen",
     "Turbo no {button}": "Turbo auf {button}",
     "Turbo": "Turbo",
-    "O atalho M + botão continua ligando e desligando o turbo no controle.":
-        "Die Tastenkombination M + Taste schaltet Turbo weiterhin am Controller ein und aus.",
     "Aplicar": "Übernehmen",
     "Desfazer": "Rückgängig",
     "Salvar": "Speichern",
@@ -346,4 +387,63 @@ TEXTS = {
         "Der Controller hat nicht bestätigt. Prüfe das Kabel und versuche es erneut.",
     "Enviando ao controle…": "Wird an den Controller gesendet…",
     "Salvando…": "Wird gespeichert…",
+    # Task 04 of 0.6.0: the installer flashes the controller.
+    "A gravação substitui o firmware do controle. Se ela falhar, não há garantia de recuperar o controle sem abri-lo. Carregue a bateria antes, use o cabo direto no computador e não mexa no controle até o fim.":
+        "Das Schreiben ersetzt die Firmware des Controllers. Schlägt es fehl, lässt sich der Controller nicht sicher wiederherstellen, ohne ihn zu öffnen. Lade vorher den Akku, steck das Kabel direkt am Computer ein und fass den Controller bis zum Ende nicht an.",
+    "Aguardando o controle pelo cabo…": "Warten auf den Controller per Kabel…",
+    "Aguardando o controle…": "Warten auf den Controller…",
+    "Antes de gravar no controle": "Bevor du auf den Controller schreibst",
+    "Aparelho": "Gerät",
+    "Bloquear o atalho do turbo": "Turbo-Kürzel sperren",
+    "Clique em Tentar de novo, sem desconectar o controle. Se ele não for mais encontrado, ponha-o de novo no modo de atualização (M + B + X). Se ele não entrar, a gravação não pode ser refeita por aqui.":
+        "Klicke auf „Erneut versuchen“, ohne den Controller abzuziehen. Wird er nicht mehr gefunden, versetz ihn erneut in den Update-Modus (M + B + X). Wechselt er nicht hinein, lässt sich der Schreibvorgang hier nicht wiederholen.",
+    "Controle conectado pelo cabo.": "Controller per Kabel verbunden.",
+    "Controle conectado pelo cabo: {version}": "Controller per Kabel verbunden: {version}",
+    "Controle conectado, mas a versão não foi confirmada.":
+        "Controller verbunden, aber die Version wurde nicht bestätigt.",
+    "Controle em modo de atualização": "Controller im Update-Modus",
+    "Controle em modo de atualização (unidade {letter}:).": "Controller im Update-Modus (Laufwerk {letter}:).",
+    "Controle não conectado pelo cabo. Você pode preparar os arquivos mesmo assim.":
+        "Controller nicht per Kabel verbunden. Du kannst die Dateien trotzdem vorbereiten.",
+    "Desligue o controle e desconecte o cabo dele do computador.":
+        "Schalte den Controller aus und zieh sein Kabel vom Computer ab.",
+    "Entendo que gravar firmware tem risco e que não devo desconectar nem mexer no controle durante a gravação":
+        "Ich verstehe, dass das Schreiben von Firmware riskant ist und ich den Controller dabei weder abziehen noch anfassen darf",
+    "Firmware do controle": "Controller-Firmware",
+    "Firmware oficial V70 conferido.": "Offizielle Firmware V70 geprüft.",
+    "Firmware original V70 reconhecido.": "Original-Firmware V70 erkannt.",
+    "Gravar no controle": "Auf den Controller schreiben",
+    "LED": "LED",
+    "LED: {mode}": "LED: {mode}",
+    "LED original": "Original-LED",
+    "Nada é gravado no controle nesta etapa.": "In diesem Schritt wird nichts auf den Controller geschrieben.",
+    "No firmware oficial, o atalho M + botão também liga e desliga o turbo.":
+        "Mit der offiziellen Firmware schaltet auch das Kürzel M + Taste den Turbo ein und aus.",
+    "Não desconecte nem mexa no controle": "Controller nicht abziehen oder anfassen",
+    "O LED novo ({mode}) foi gravado, mas o controle não tem como informar isso. Confira pela cor e pelos avisos conforme a bateria descer.":
+        "Die neue LED ({mode}) wurde geschrieben, aber der Controller kann das nicht melden. Prüfe es an der Farbe und den Warnungen, wenn der Akku sinkt.",
+    "O bloqueio do atalho do turbo foi gravado, mas o controle não tem como informar isso. Para testar: com um botão sem turbo, segure M, toque no botão, solte-o e só depois solte o M. O botão deve continuar sem turbo.":
+        "Die Sperre des Turbo-Kürzels wurde geschrieben, aber der Controller kann das nicht melden. Zum Testen: Halte bei einer Taste ohne Turbo M gedrückt, tippe die Taste an, lass sie los und erst dann M. Die Taste sollte ohne Turbo bleiben.",
+    "O controle informa {version} ({name}), não a V70 gravada. Grave de novo.":
+        "Der Controller meldet {version} ({name}), nicht die geschriebene V70. Schreib erneut.",
+    "O controle reinicia sozinho depois da gravação. Deixe o cabo conectado; se ele não aparecer em alguns segundos, ligue-o pelo botão HOME.":
+        "Der Controller startet nach dem Schreiben von selbst neu. Lass das Kabel eingesteckt; erscheint er nach ein paar Sekunden nicht, schalte ihn mit der HOME-Taste ein.",
+    "Patches: desativados": "Patches: aus",
+    "Patches: {names}": "Patches: {names}",
+    "Procurando o controle pelo cabo…": "Controller per Kabel wird gesucht…",
+    "Segure M + B + X (o M fica abaixo do direcional) e conecte o cabo direto numa porta USB do computador, sem hub.":
+        "Halte M + B + X gedrückt (M liegt unter dem Steuerkreuz) und steck das Kabel direkt in einen USB-Anschluss des Computers, ohne Hub.",
+    "Um firmware oficial do controle (.ufw), versão V70, que você já tem.":
+        "Eine offizielle Controller-Firmware (.ufw), Version V70, die du schon hast.",
+    "V70 informada pelo firmware.": "V70 laut Firmware.",
+    "Controle conectado pelo cabo: {version}. O instalador só grava o controle que tem a V70.":
+        "Controller per Kabel verbunden: {version}. Der Installer schreibt nur auf einen Controller mit V70.",
+    "Ligue o controle e conecte-o ao computador pelo cabo, direto numa porta USB, sem hub. O instalador confere a versão dele antes de pedir o modo de atualização.":
+        "Schalte den Controller ein und schließ ihn per Kabel direkt an einen USB-Anschluss des Computers an, ohne Hub. Der Installer prüft seine Version, bevor er nach dem Update-Modus fragt.",
+    "O controle informa {version}, não a V70. O instalador só grava a V70, e gravar trocaria a versão dele. Nada será gravado.":
+        "Der Controller meldet {version}, nicht V70. Der Installer schreibt nur V70, und das Schreiben würde seine Version ändern. Es wird nichts geschrieben.",
+    "O controle já está no modo de atualização, e a versão dele não foi conferida antes. Nada será gravado. Para sair desse modo, segure o HOME por uns 10 segundos; depois ligue-o normalmente pelo cabo e volte a esta etapa.":
+        "Der Controller ist schon im Update-Modus, und seine Version wurde vorher nicht geprüft. Es wird nichts geschrieben. Um den Modus zu verlassen, halte HOME etwa 10 Sekunden gedrückt; schalte ihn danach normal per Kabel ein und kehr zu diesem Schritt zurück.",
+    "O controle não respondeu pelo cabo. Nada será gravado. Conecte-o ligado, com um cabo de dados, direto no computador.":
+        "Der Controller hat per Kabel nicht geantwortet. Es wird nichts geschrieben. Schließ ihn eingeschaltet mit einem Datenkabel direkt am Computer an.",
 }

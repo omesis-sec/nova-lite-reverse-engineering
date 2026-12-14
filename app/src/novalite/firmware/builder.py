@@ -3,11 +3,12 @@ import hashlib
 from dataclasses import dataclass
 
 from ..i18n import tr
-from .catalog import FLASHABLE_SHA256
+from .catalog import CONTROLLER, DONGLE, FLASHABLE, SOURCE_SHA256
 from .ufw import ENTRY_SIZE, HEADER_SIZE, FlashImage, UfwError, UfwPackage, require
 
-
-CONTROLLER, DONGLE_NAME = "AC695X", b"ZJ-T4N_DOG"
+PACKAGE_CHIPS = {DONGLE: "AC632N", CONTROLLER: "AC695X"}               # as the UFW header names them
+APP_NAMES = {DONGLE: b"ZJ-T4N_DOG", CONTROLLER: b"ZJ-T4N_LITE"}         # inside each app.bin
+MODIFIED_SHA256 = frozenset().union(*FLASHABLE.values()) - set(SOURCE_SHA256.values())
 
 
 def sha256(data):
@@ -22,24 +23,43 @@ class BuildResult:
     flash_images: int
 
 
-def explain(data):
-    """Why a file cannot be used."""
-    if sha256(data) in FLASHABLE_SHA256:
-        return tr("Este arquivo já foi modificado. Escolha o original: o instalador aplica o patch.")
+def explain(data, target=DONGLE):
+    """Why a file cannot be used for `target`."""
+    package = None
     try:
         package = UfwPackage(data)
-        if package.chip == CONTROLLER:
-            return tr("Este firmware é do controle, não do dongle.")
-        if DONGLE_NAME in FlashImage(package.body(package.flashes()[0])).app_bytes():
-            return tr("Este firmware do dongle é de outra versão ou foi modificado. Só a V16 oficial foi testada.")
     except UfwError:
         pass
-    return tr("Este arquivo não é o firmware do dongle do Nova Lite ou está danificado.")
+    other = CONTROLLER if target == DONGLE else DONGLE
+    if package and package.chip == PACKAGE_CHIPS[other]:
+        return OTHER_DEVICE[target]()
+    if sha256(data) in MODIFIED_SHA256:
+        return tr("Este arquivo já foi modificado. Escolha o original: o instalador aplica o patch.")
+    try:
+        if package and APP_NAMES[target] in FlashImage(package.body(package.flashes()[0])).app_bytes():
+            return OTHER_VERSION[target]()
+    except UfwError:
+        pass
+    return NOT_FIRMWARE[target]()
+
+
+OTHER_DEVICE = {
+    DONGLE: lambda: tr("Este firmware é do controle, não do dongle."),
+    CONTROLLER: lambda: tr("Este firmware é do dongle, não do controle."),
+}
+OTHER_VERSION = {
+    DONGLE: lambda: tr("Este firmware do dongle é de outra versão ou foi modificado. Só a V16 oficial foi testada."),
+    CONTROLLER: lambda: tr("Este firmware do controle é de outra versão ou foi modificado. Só a V70 oficial foi testada."),
+}
+NOT_FIRMWARE = {
+    DONGLE: lambda: tr("Este arquivo não é o firmware do dongle do Nova Lite ou está danificado."),
+    CONTROLLER: lambda: tr("Este arquivo não é o firmware do controle do Nova Lite ou está danificado."),
+}
 
 
 def check_source(data, image):
     if sha256(data) != image.source_sha256:
-        raise UfwError(explain(data))
+        raise UfwError(explain(data, image.target))
 
 
 def apply_edits(app, edits):

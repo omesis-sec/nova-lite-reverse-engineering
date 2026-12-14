@@ -5,7 +5,7 @@ import zipfile
 import pytest
 
 from novalite.device import jl_dll
-from novalite.firmware import builder, download
+from novalite.firmware import builder, catalog, download
 
 
 class Response(io.BytesIO):
@@ -72,3 +72,31 @@ def test_wrong_files_are_explained(original):
 def builder_image():
     from novalite.firmware.catalog import BATTERY_V2
     return BATTERY_V2
+
+
+@pytest.fixture
+def controller_pinned(monkeypatch):
+    monkeypatch.setattr(download, "CONTROLLER_V70_SHA256", hashlib.sha256(b"controller").hexdigest())
+
+
+def test_controller_firmware(controller_pinned):
+    urls = []
+
+    def open_(url):
+        urls.append(url)
+        return Response(b"controller")
+    assert download.firmware(open_=open_, target=catalog.CONTROLLER) == b"controller"
+    assert urls == [download.CONTROLLER_FIRMWARE_URL] and "T4N_lite_V70" in urls[0]
+
+
+def test_each_device_gets_only_its_own_firmware(pinned, controller_pinned):
+    with pytest.raises(download.DownloadError, match="não é o esperado"):
+        download.firmware(open_=lambda url: Response(b"firmware"), target=catalog.CONTROLLER)
+    with pytest.raises(download.DownloadError, match="não é o esperado"):
+        download.firmware(open_=lambda url: Response(b"controller"))
+
+
+@pytest.mark.parametrize("data", [b"", b"controllex", b"x" * (download.LIMIT + 1)])
+def test_unexpected_controller_firmware_is_refused(controller_pinned, data):
+    with pytest.raises(download.DownloadError):
+        download.firmware(open_=lambda url: Response(data), target=catalog.CONTROLLER)

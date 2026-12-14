@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.0 (2026-12-14)
+
+### Added
+
+- The installer can also write the controller firmware: choose **Dongle** or **Controller** on its first page. For the
+  controller, it writes the official V70 after checking by cable that the controller has V70, with optional patches, off by
+  default: block the turbo shortcut (M + button and M twice; turbo stays in the **Controller** tab), and the battery LED in
+  one of two modes, stepped low battery alerts (more frequent at 25, 15 and 5%) or LED color by battery level. Every image is
+  pinned by SHA-256 and tied to its device. The battery protection shutdown is unchanged.
+
+### Changed
+
+- The **Controller** tab no longer says that M + button always changes the turbo: with the turbo patch it does not.
+- The READMEs describe the controller installer: what it writes, the optional patches, the risk and the update mode.
+- The low battery notices say about how long the battery has left, when the panel has an estimate ("15% left · about
+  40 min").
+
 ## 0.5.0 (2026-12-14)
 
 ### Added

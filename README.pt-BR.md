@@ -23,15 +23,19 @@ A correção da bateria virou um programa para Windows que outros donos do Nova 
 [versão mais recente](https://github.com/omesis-sec/nova-lite-reverse-engineering/releases/latest), extraia e abra o `NovaLite.exe`. Não
 é preciso instalar mais nada. Ele está em português, inglês, espanhol, alemão e chinês simplificado.
 
-- Nível da bateria perto do relógio, com histórico, tempo restante, estimativa da saúde da bateria e aviso de bateria baixa.
+- Nível da bateria perto do relógio, com histórico, tempo restante, tempo até a carga completa, estimativa da saúde da bateria e
+  aviso de bateria baixa com o tempo que resta.
 - Aviso quando o controle conecta ou desconecta.
 - Teste dos botões, dos analógicos, dos gatilhos e da vibração, e teste de circularidade de cada analógico.
-- Instalador que grava no dongle o firmware oficial V16 da GameSir, com ou sem o patch de bateria. O firmware e a ferramenta de gravação
-  não estão neste repositório: o instalador os baixa dos endereços da página de atualização da GameSir.
+- Com o controle ligado pelo cabo, a zona morta de cada analógico e o turbo de cada botão.
+- Instalador que grava o firmware oficial da GameSir: o V16 no dongle, com ou sem o patch de bateria, e o V70 no controle, com
+  patches opcionais que bloqueiam o atalho do turbo ou fazem o LED mostrar o nível da bateria. O firmware e a ferramenta de
+  gravação não estão neste repositório: o instalador os baixa dos endereços da página de atualização da GameSir.
 
 Pelo dongle, a bateria e os avisos de conexão exigem o patch. Com o controle pareado por Bluetooth (HOME + B), eles funcionam sem dongle
-nem patch, mas a bateria vem em faixas de 10%. Gravar firmware pode deixar o dongle inutilizável, e até agora o programa só foi testado
-com um dongle, em um PC com Windows 11. Leia o [README do aplicativo](app/README.pt-BR.md) antes de instalar.
+nem patch, mas a bateria vem em faixas de 10%. Gravar firmware pode deixar o dongle inutilizável e, se a gravação no controle falhar,
+não há garantia de recuperá-lo sem abri-lo. Até agora o programa só foi testado com um dongle e um controle, em um PC com Windows 11.
+Leia o [README do aplicativo](app/README.pt-BR.md) antes de instalar.
 
 ## Resultado
 

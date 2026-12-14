@@ -51,7 +51,7 @@ def wait(qapp, until, seconds=20):
 def wizard(qapp, tmp_path, monkeypatch, original):
     monkeypatch.setattr(ui, "data_dir", lambda: tmp_path / "data")
     monkeypatch.setattr(ui.jl_dll, "locate", lambda folder: folder + "/x.dll" if folder else None)
-    monkeypatch.setattr(ui.download, "firmware", lambda progress: progress(100) or original)
+    monkeypatch.setattr(ui.download, "firmware", lambda progress, target: progress(100) or original)
 
     def make(script, devices=(UpdateDevice("E", "BD19"),), patch=True, read=lambda: dongle.Status(False)):
         w = ui.Installer(None, patch, QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat), lambda: list(devices), read,
@@ -71,10 +71,12 @@ def to_prepare(w, qapp):
     wait(qapp, w.currentPage().isComplete)
 
 
-def to_connect(w, qapp):
+def to_connect(w, qapp, checked=True):
     to_prepare(w, qapp)
     w.next()
     assert w.currentId() == ui.PAGE_CONNECT
+    if checked:         # the controller has said V70 by cable
+        wait(qapp, lambda: not w.page(ui.PAGE_CONNECT).checking)
 
 
 def to_write(w, qapp):
@@ -156,7 +158,7 @@ def test_failed_downloads_can_be_retried(qapp, wizard, monkeypatch, original, pa
     fail = [True]
 
     def get(result):
-        def run(*_):
+        def run(*_, **__):
             if fail[0]:
                 raise ui.download.DownloadError("sem internet")
             return result
@@ -179,7 +181,7 @@ def test_failed_downloads_can_be_retried(qapp, wizard, monkeypatch, original, pa
 
 def test_going_back_forgets_a_running_preparation(qapp, wizard, monkeypatch, original):
     gate = threading.Event()
-    monkeypatch.setattr(ui.download, "firmware", lambda progress: gate.wait(10) and original)
+    monkeypatch.setattr(ui.download, "firmware", lambda progress, target: gate.wait(10) and original)
     w = wizard([])
     w.next()
     w.back()
@@ -285,3 +287,304 @@ def test_verification_texts(wizard, image, status, expected):
     w = wizard([], patch=image is catalog.BATTERY_V2)
     w.page(ui.PAGE_VERIFY)._show(status)
     assert expected in w.page(ui.PAGE_VERIFY).text.text()
+
+
+# The controller
+
+V70 = a5.Identity(70, "ZJ-T4N_LI")
+
+
+@pytest.fixture
+def controller(wizard, monkeypatch, controller_original, original):
+    """A wizard with the controller chosen on the first page. Each device downloads its own firmware."""
+    monkeypatch.setattr(ui.download, "firmware",
+                        lambda progress, target: progress(100) or (controller_original if target == ui.CONTROLLER else original))
+
+    def make(script=(), devices=(UpdateDevice("F", "BR23"),), read_controller=lambda: ui.ControllerStatus(True, V70), **k):
+        devices = list(devices)
+        w = wizard(list(script), devices, patch=False, **k)
+        w.devices = devices         # the list the wizard looks at: a test may change it
+        for page in (ui.PAGE_START, ui.PAGE_VERIFY):
+            w.page(page).readers[ui.CONTROLLER] = (read_controller, ui.ControllerStatus(False))
+        w.page(ui.PAGE_CONNECT).read_controller = read_controller
+        w.page(ui.PAGE_START).device_choice.group.button(1).click()
+        assert w.target == ui.CONTROLLER
+        return w
+    return make
+
+
+def test_the_dongle_is_the_default_device(qapp, wizard):
+    w = wizard([], patch=False)
+    assert w.target == ui.DONGLE and w.page(ui.PAGE_START).device_choice.value() == ui.DONGLE
+    assert "V16" in w.page(ui.PAGE_START).online.text()
+
+
+def test_the_official_controller_firmware_is_the_default(qapp, controller):
+    w = controller()
+    start = w.page(ui.PAGE_START)
+    assert "V70" in start.online.text() and "controle" in start.local.description
+    assert w.patch_button.text() == "Patches: desativados" and not start.notice.isVisible()
+    assert w.image() is catalog.ORIGINAL_V70
+    to_prepare(w, qapp)
+    assert w.page(ui.PAGE_PREPARE).built.sha256 == catalog.CONTROLLER_V70_SHA256
+    assert "controle" in w.page(ui.PAGE_PREPARE).intro.text()
+
+
+def test_the_turbo_lock_is_chosen_in_the_footer(qapp, controller):
+    w = controller()
+    w.patch_actions["turbo"].trigger()
+    start = w.page(ui.PAGE_START)
+    assert w.patch_button.text() == "Patches: Turbo" and start.notice.isVisible() and "M + botão" in start.notice.label.text()
+    to_prepare(w, qapp)
+    assert w.page(ui.PAGE_PREPARE).built.sha256 == catalog.TURBO_LOCK.result_sha256
+    w.back()
+    w.patch_actions["turbo"].trigger()
+    assert w.image() is catalog.ORIGINAL_V70 and not start.notice.isVisible()
+
+
+@pytest.mark.parametrize("lock", [False, True])
+@pytest.mark.parametrize("mode", ["steps", "color"])
+def test_the_led_is_chosen_in_the_footer(qapp, controller, lock, mode):
+    w = controller()
+    assert w.patch_actions[None].isChecked() and w.led is None         # the original LED by default
+    w.set_turbo_lock(lock)
+    w.patch_actions[mode].trigger()
+    image = catalog.controller_image(lock, mode)
+    assert w.image() is image and w.patch_button.text() == ("Patches: Turbo, LED" if lock else "Patches: LED")
+    notice = w.page(ui.PAGE_START).notice
+    assert notice.isVisible() and notice.title.text() == image.title
+    assert next(m for m in catalog.led_modes() if m.id == mode).description in notice.label.text()
+    to_prepare(w, qapp)
+    assert w.page(ui.PAGE_PREPARE).built.sha256 == image.result_sha256
+    w.back()
+    w.patch_actions[None].trigger()
+    assert w.image() is catalog.controller_image(lock, None)
+
+
+def test_without_led_images_there_is_no_led_option(qapp, controller, monkeypatch):
+    monkeypatch.setattr(ui.catalog, "led_modes", lambda: ())
+    w = controller()
+    assert set(w.patch_actions) == {"turbo"} and w.image() is catalog.ORIGINAL_V70
+
+
+def test_each_device_keeps_its_own_patches(qapp, controller):
+    w = controller()
+    w.patch_actions["turbo"].trigger()
+    w.page(ui.PAGE_START).device_choice.group.button(0).click()
+    assert w.image() is catalog.ORIGINAL_V16 and "bateria" in w.patch_button.text()
+    w.patch_actions[True].trigger()
+    w.page(ui.PAGE_START).device_choice.group.button(1).click()
+    assert w.image() is catalog.TURBO_LOCK and w.patch_actions["turbo"].isChecked()
+    w.page(ui.PAGE_START).device_choice.group.button(0).click()
+    assert w.image() is catalog.BATTERY_V2
+
+
+def test_own_controller_file(qapp, controller, tmp_path, original, controller_original, monkeypatch):
+    w = controller()
+    monkeypatch.setattr(ui.download, "firmware", None)      # must not be used
+    page = w.page(ui.PAGE_START)
+    page.local.setChecked(True)
+    (tmp_path / "dongle.ufw").write_bytes(original)
+    page.picker.set(str(tmp_path / "dongle.ufw"))
+    assert page.result.mark.tone == "error" and "do dongle" in page.result.text() and not page.isComplete()
+    (tmp_path / "ctrl.ufw").write_bytes(controller_original)
+    page.picker.set(str(tmp_path / "ctrl.ufw"))
+    assert "V70" in page.result.text() and page.isComplete()
+    page.device_choice.group.button(0).click()          # the other device forgets the file
+    assert page.file is None and not page.isComplete()
+    page.device_choice.group.button(1).click()
+    page.picker.set(str(tmp_path / "ctrl.ufw"))
+    to_prepare(w, qapp)
+    assert w.page(ui.PAGE_PREPARE).built.sha256 == catalog.CONTROLLER_V70_SHA256
+
+
+def test_the_controller_page_says_the_risk_and_the_buttons(qapp, controller, wizard):
+    w = controller()
+    to_connect(w, qapp)
+    page = w.page(ui.PAGE_CONNECT)
+    assert page.title_.text() == "Controle em modo de atualização"
+    assert page.steps[ui.CONTROLLER].isVisible() and not page.steps[ui.DONGLE].isVisible()
+    assert page.risk.isVisible() and "sem abri-lo" in page.risk.label.text()
+    assert "Controle em modo de atualização (unidade F:)" in page.status.text() and not page.isComplete()
+    page.understood.setChecked(True)
+    assert page.isComplete()
+    d = wizard([], patch=False)
+    to_connect(d, qapp)
+    assert not d.page(ui.PAGE_CONNECT).risk.isVisible() and d.page(ui.PAGE_CONNECT).steps[ui.DONGLE].isVisible()
+
+
+@pytest.mark.parametrize("choose, devices, text", [
+    (1, [UpdateDevice("E", "BD19")], "é o dongle, não o controle"),
+    (0, [UpdateDevice("F", "BR23")], "é o controle, não o dongle"),
+])
+def test_the_wrong_device_in_update_mode_is_explained_and_nothing_is_written(qapp, controller, wizard, choose, devices,
+                                                                              text):
+    w = controller(devices=devices) if choose else wizard([], devices, patch=False)
+    to_connect(w, qapp)
+    page = w.page(ui.PAGE_CONNECT)
+    page.understood.setChecked(True)
+    assert text in page.status.text() and page.status.mark.tone == "error"
+    w.next()
+    assert w.currentId() == ui.PAGE_CONNECT and w.page(ui.PAGE_WRITE).job is None
+
+
+def test_the_controller_is_written_as_the_controller(qapp, controller):
+    w = controller([{"state": "writing"}, {"state": "failed", "message": "erro 5"}])
+    to_write(w, qapp)
+    page = w.page(ui.PAGE_WRITE)
+    assert page.job.args[3] == catalog.CONTROLLER and page.title_.text() == "Gravar no controle"
+    page._poll()
+    assert page.notice.title.text() == "Não desconecte nem mexa no controle"
+    page._poll()
+    text = page.notice.label.text()
+    assert "M + B + X" in text and "não pode ser refeita por aqui" in text and "segurando o botão" not in text
+
+
+def test_the_dongle_is_written_as_the_dongle(qapp, wizard):
+    w = wizard([{"state": "writing"}])
+    to_write(w, qapp)
+    assert w.page(ui.PAGE_WRITE).job.args[3] == catalog.DONGLE
+
+
+def test_the_led_is_told_but_never_confirmed(controller):
+    w = controller()
+    w.set_led("color")
+    page = w.page(ui.PAGE_VERIFY)
+    page._show(ui.ControllerStatus(True, V70))
+    assert "Cor pela bateria" in page.text.text() and "não tem como informar" in page.text.text()
+
+
+@pytest.mark.parametrize("lock, status, expected, tone", [
+    (False, ui.ControllerStatus(False), "Aguardando o controle", "busy"),
+    (False, ui.ControllerStatus(True), "versão não foi confirmada", "warning"),
+    (False, ui.ControllerStatus(True, V70), "V70 informada pelo firmware", "success"),
+    (False, ui.ControllerStatus(True, a5.Identity(16, "ZJ-T4N_DO")), "não a V70 gravada", "error"),
+    (True, ui.ControllerStatus(True, V70), "V70 informada pelo firmware", "success"),
+])
+def test_controller_verification_texts(controller, lock, status, expected, tone):
+    w = controller()
+    w.set_turbo_lock(lock)
+    page = w.page(ui.PAGE_VERIFY)
+    page._show(status)
+    assert expected in page.text.text() and page.text.lines[0][0] == tone
+    assert ("sem turbo" in page.text.text()) == (lock and status.connected)
+    assert "conferido" not in page.text.text() and "confirmado" not in page.text.text()
+
+
+def test_the_first_page_shows_the_controller_by_cable(qapp, controller):
+    w = controller(read_controller=lambda: ui.ControllerStatus(True, V70))
+    wait(qapp, lambda: "V70" in w.page(ui.PAGE_START).device.text())
+    assert w.page(ui.PAGE_START).device.text() == "Controle conectado pelo cabo: V70"
+
+
+class FakeCable:
+    def __init__(self, reply):
+        self.reply, self.written, self.path = reply, [], "cabo"
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        pass
+
+    def write_report(self, report, timeout):
+        self.written.append(bytes(report[1:]))
+
+    def read_report(self, timeout):
+        if self.written and self.reply:
+            return b"\0" + self.reply.pop(0).ljust(64, b"\0")
+        return None
+
+
+def frame(cmd, data):
+    body = bytes([0xA5, len(data) + 4, cmd]) + data
+    return body + bytes([sum(body) & 0xFF])
+
+
+def test_controller_status_asks_only_the_identity(monkeypatch):
+    monkeypatch.setattr(ui.profile, "TIMEOUT", 0.05)
+    cable = FakeCable([frame(0xE2, bytes.fromhex("700000") + b"ZJ-T4N_LI")])
+    assert ui.controller_status(lambda: cable, lambda path: cable) == ui.ControllerStatus(True, V70)
+    assert cable.written == [bytes.fromhex("a504e28b")]
+    silent = FakeCable([])
+    assert ui.controller_status(lambda: silent, lambda path: silent, ) == ui.ControllerStatus(True)
+    assert ui.controller_status(lambda: None) == ui.ControllerStatus(False)
+
+
+# The check before flashing: the controller, switched on by cable, must say V70 before the update mode is asked for
+
+def test_the_update_mode_is_asked_for_only_after_the_v70(qapp, controller):
+    gate = threading.Event()
+    w = controller(devices=[], read_controller=lambda: gate.wait(10) and ui.ControllerStatus(True, V70))
+    to_connect(w, qapp, checked=False)
+    page = w.page(ui.PAGE_CONNECT)
+    assert page.checking and page.first.isVisible() and not page.steps[ui.CONTROLLER].isVisible()
+    assert not page.no_format.isVisible() and page.risk.isVisible()
+    w.devices.append(UpdateDevice("F", "BR23"))
+    page.understood.setChecked(True)
+    assert not page.isComplete()
+    gate.set()
+    wait(qapp, lambda: not page.checking)
+    assert page.steps[ui.CONTROLLER].isVisible() and not page.first.isVisible() and page.no_format.isVisible()
+    assert page.version.text() == "V70 informada pelo firmware." and page.isComplete()
+
+
+@pytest.mark.parametrize("status, text", [
+    (ui.ControllerStatus(True, a5.Identity(16, "ZJ-T4N_DO")), "não a V70"),
+    (ui.ControllerStatus(True), "não respondeu pelo cabo"),
+])
+def test_another_version_or_silence_is_refused(qapp, controller, status, text):
+    w = controller(devices=[], read_controller=lambda: status)
+    to_connect(w, qapp, checked=False)
+    page = w.page(ui.PAGE_CONNECT)
+    wait(qapp, lambda: text in page.version.text())
+    assert page.version.mark.tone == "error" and page.checking and not page.steps[ui.CONTROLLER].isVisible()
+    w.devices.append(UpdateDevice("F", "BR23"))
+    page.understood.setChecked(True)
+    w.next()
+    assert w.currentId() == ui.PAGE_CONNECT and w.page(ui.PAGE_WRITE).job is None
+
+
+def test_a_controller_already_in_update_mode_without_the_check_is_refused(qapp, controller):
+    w = controller(read_controller=lambda: ui.ControllerStatus(False))
+    to_connect(w, qapp, checked=False)
+    page = w.page(ui.PAGE_CONNECT)
+    assert "já está no modo de atualização" in page.version.text() and page.checking
+    assert "segure o HOME por uns 10 segundos" in page.version.text()
+    page.understood.setChecked(True)
+    w.next()
+    assert w.currentId() == ui.PAGE_CONNECT
+
+
+def test_the_v70_read_on_the_first_page_counts_and_another_version_undoes_it(qapp, controller):
+    w = controller(read_controller=lambda: ui.ControllerStatus(False))
+    w.note_controller(V70)
+    to_connect(w, qapp, checked=False)
+    page = w.page(ui.PAGE_CONNECT)
+    assert not page.checking and page.version.text() == "V70 informada pelo firmware."
+    w.back()
+    w.back()
+    w.note_controller(a5.Identity(16, "ZJ-T4N_DO"))
+    assert page.checking
+    start = w.page(ui.PAGE_START)
+    start._show(ui.ControllerStatus(True, a5.Identity(16, "ZJ-T4N_DO")))
+    assert start.device.mark.tone == "warning" and "só grava o controle que tem a V70" in start.device.text()
+
+
+def test_the_dongle_has_no_version_check(qapp, wizard):
+    w = wizard([], patch=False)
+    to_connect(w, qapp, checked=False)
+    page = w.page(ui.PAGE_CONNECT)
+    assert not page.checking and not page.first.isVisible() and not page.version.isVisible()
+
+
+def test_a_v70_from_the_first_page_during_the_check_moves_the_page_on(qapp, controller):
+    gate = threading.Event()
+    w = controller(devices=[], read_controller=lambda: gate.wait(10) and ui.ControllerStatus(True, V70))
+    to_connect(w, qapp, checked=False)
+    page = w.page(ui.PAGE_CONNECT)
+    assert page.checking and page.first.isVisible()
+    w.note_controller(V70)                  # as the first page's reading, still running, would
+    assert page.steps[ui.CONTROLLER].isVisible() and not page.first.isVisible()
+    assert page.version.text() == "V70 informada pelo firmware."
+    gate.set()

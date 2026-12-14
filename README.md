@@ -23,15 +23,19 @@ The battery fix turned into a Windows program that other Nova Lite owners can us
 [latest release](https://github.com/omesis-sec/nova-lite-reverse-engineering/releases/latest), extract it and run `NovaLite.exe`. There
 is nothing else to install. It is in English, Portuguese, Spanish, German and Simplified Chinese.
 
-- Battery level by the clock, with history, time remaining, a battery health estimate and low-battery warnings.
+- Battery level by the clock, with history, time remaining, time until the charge is complete, a battery health estimate and
+  low-battery warnings that say how long is left.
 - Alerts when the controller connects or disconnects.
 - A test for the buttons, sticks, triggers and vibration, and a circularity test for each stick.
-- An installer that writes GameSir's official V16 firmware to the dongle, with or without the battery patch. Neither the firmware nor
+- With the controller plugged in by cable, the dead zone of each stick and the turbo of each button.
+- An installer that writes GameSir's official firmware: V16 to the dongle, with or without the battery patch, and V70 to the
+  controller, with optional patches that block the turbo shortcut or make the LED show the battery level. Neither the firmware nor
   the writing tool is in this repository: the installer downloads them from the addresses on GameSir's update page.
 
 Through the dongle, the battery and the connection alerts need the patch. With the controller paired by Bluetooth (HOME + B), they work
-without the dongle or the patch, but the battery comes in 10% steps. Writing firmware can leave the dongle unusable, and so far the
-program has only been tested with one dongle, on one Windows 11 PC. Read the [app's README](app) before installing.
+without the dongle or the patch, but the battery comes in 10% steps. Writing firmware can leave the dongle unusable, and if writing the
+controller fails, there is no guarantee it can be recovered without opening it. So far the program has only been tested with one
+dongle and one controller, on one Windows 11 PC. Read the [app's README](app) before installing.
 
 ## Results
 
