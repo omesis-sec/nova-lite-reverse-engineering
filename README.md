@@ -19,23 +19,39 @@ flowchart LR
 
 ## The app
 
-The battery fix turned into a Windows program that other Nova Lite owners can use. Download the zip from the
-[latest release](https://github.com/omesis-sec/nova-lite-reverse-engineering/releases/latest), extract it and run `NovaLite.exe`. There
-is nothing else to install. It is in English, Portuguese, Spanish, German and Simplified Chinese.
+A Windows program that shows the Nova Lite's battery by the clock and installs this project's patches. It is in English,
+Portuguese, Spanish, German and Simplified Chinese.
 
-- Battery level by the clock, with history, time remaining, time until the charge is complete, a battery health estimate and
-  low-battery warnings that say how long is left.
-- Alerts when the controller connects or disconnects.
-- A test for the buttons, sticks, triggers and vibration, and a circularity test for each stick.
-- With the controller plugged in by cable, the dead zone of each stick and the turbo of each button.
-- An installer that writes GameSir's official firmware: V16 to the dongle, with or without the battery patch, and V70 to the
-  controller, with optional patches that block the turbo shortcut or make the LED show the battery level. Neither the firmware nor
-  the writing tool is in this repository: the installer downloads them from the addresses on GameSir's update page.
+**[Download the latest release](https://github.com/omesis-sec/nova-lite-reverse-engineering/releases/latest)**, extract the zip and
+run `NovaLite.exe`. There is nothing else to install.
 
-Through the dongle, the battery and the connection alerts need the patch. With the controller paired by Bluetooth (HOME + B), they work
-without the dongle or the patch, but the battery comes in 10% steps. Writing firmware can leave the dongle unusable, and if writing the
-controller fails, there is no guarantee it can be recovered without opening it. So far the program has only been tested with one
-dongle and one controller, on one Windows 11 PC. Read the [app's README](app) before installing.
+- Shows the controller's battery by the clock, with history, time remaining, time until the charge is complete and low-battery
+  warnings.
+- Tells you when the controller connects or disconnects.
+- Tests the buttons, sticks, triggers and vibration.
+- With the controller plugged in by cable, sets the stick dead zones and the turbo of each button.
+- Installs GameSir's official firmware on the dongle and the controller, with the patches below if you want them.
+
+### Patches
+
+All of them are optional and off by default. The installer downloads the official firmware from GameSir's page and applies only
+what you tick; neither the firmware nor the writing tool is in this repository. To remove a patch, install the firmware again
+without it.
+
+| Patch | Device | What changes | Tested on the device |
+|---|---|---|---|
+| Battery | Dongle | The dongle reports the controller's battery to the PC. Without it, the app shows the battery only with the controller on Bluetooth, in 10% steps. | Yes |
+| Block the turbo shortcut | Controller | M + button no longer turns the turbo on by accident. The turbo stays in the app, by cable. | Yes |
+| LED: stepped alerts | Controller | The LED keeps the mode color and blinks to warn of a low battery, more often as it drops: every 10 s at 25%, 7 s at 15% and 4 s at 5%. | Written; the LED has not been watched yet |
+| LED: color by battery | Controller | The LED color shows the level: green, yellow, orange and red, with the same alerts. | Written; the LED has not been watched yet |
+
+The two LED modes do not go together; either one works with the turbo block. No patch changes the shutdown that protects the
+battery when it runs out.
+
+> [!WARNING]
+> Writing firmware has risks. The dongle can become unusable and, if writing the controller fails, it may only be recoverable by
+> opening it. So far the program has been tested with one dongle and one controller, on one Windows 11 PC. Read the
+> [app's README](app) before installing.
 
 ## Results
 
