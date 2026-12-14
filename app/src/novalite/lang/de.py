@@ -138,7 +138,6 @@ TEXTS = {
     "A permissão de administrador foi negada. Nada foi gravado.":
         "Die Administratorberechtigung wurde verweigert. Es wurde nichts geschrieben.",
     "O processo de gravação terminou sem aviso.": "Der Schreibprozess wurde unerwartet beendet.",
-    "Nova Lite Painel (não oficial)": "Nova Lite Panel (inoffiziell)",
     "Apagar todo o histórico?": "Gesamten Verlauf löschen?",
     "As leituras da bateria serão apagadas e a estimativa de saúde recomeça do zero. Não dá para desfazer.":
         "Die Akkumesswerte werden gelöscht und die Zustandsschätzung beginnt von vorn. Das lässt sich nicht rückgängig machen.",
@@ -150,8 +149,6 @@ TEXTS = {
     "Atualizar agora": "Jetzt aktualisieren",
     "Sair": "Beenden",
     "Histórico apagado.": "Verlauf gelöscht.",
-    "O painel continua perto do relógio. Para encerrar, use Sair no menu do ícone.":
-        "Das Panel läuft neben der Uhr weiter. Zum Beenden wähle „Beenden“ im Menü des Symbols.",
     "Exportar histórico": "Verlauf exportieren",
     "Histórico salvo em {path} (leituras: {count})": "Verlauf gespeichert unter {path} (Messwerte: {count})",
     "Apagando…": "Wird gelöscht…",
@@ -172,11 +169,11 @@ TEXTS = {
         "Bei eingeschaltetem Controller speichert das Panel alle 30 Sekunden einen Messwert.",
     "Carregando": "Wird geladen",
     "Carga completa": "Vollständig geladen",
-    "Bateria baixa: {level}": "Akku schwach: {level}",
     "dongle não conectado": "Dongle nicht verbunden",
     "sem resposta (controle desligado?)": "keine Antwort (Controller aus?)",
     "Seções": "Bereiche",
     "Cerca de {time} restantes": "Noch etwa {time}",
+    "Carga completa em cerca de {time}": "Voll geladen in etwa {time}",
     "Cerca de {percent}% da referência, ou aproximadamente {time} de uso por carga":
         "Etwa {percent}% des Referenzwerts, also ungefähr {time} Nutzung pro Ladung",
     "{m} min": "{m} Min.",
@@ -221,8 +218,6 @@ TEXTS = {
     "Nível do aviso": "Hinweis ab",
     "De 5% a 50%.": "Von 5% bis 50%.",
     "Avisa quando a carga terminar.": "Meldet, wenn der Ladevorgang fertig ist.",
-    "Controle conectado pelo dongle: {level}": "Controller über den Dongle verbunden: {level}",
-    "Controle conectado por Bluetooth: {level}": "Controller per Bluetooth verbunden: {level}",
     "Controle desconectado": "Controller getrennt",
     "Controle conectado": "Controller verbunden",
     "Avisa quando ele liga. Pelo dongle, só com o patch da bateria.":
@@ -281,8 +276,9 @@ TEXTS = {
     "Por Bluetooth, o nível vem em faixas de 10% e não entra no histórico.":
         "Per Bluetooth kommt der Akkustand in 10-%-Schritten und wird nicht im Verlauf gespeichert.",
     "O controle está conectado por Bluetooth.": "Der Controller ist per Bluetooth verbunden.",
+    "Controle pelo cabo": "Controller per Kabel",
+    "O controle está conectado pelo cabo.": "Der Controller ist per Kabel verbunden.",
     "a ferramenta de gravação não respondeu": "das Schreibwerkzeug hat nicht geantwortet",
-    "Bateria quase no fim: {level}": "Akku fast leer: {level}",
     "Ícone perto do relógio": "Symbol neben der Uhr",
     "Número": "Zahl",
     "Número mostra a porcentagem. Por Bluetooth, 60+ é de 60% a 69%.":
@@ -296,4 +292,58 @@ TEXTS = {
     "Baixar": "Herunterladen",
     "Não foi possível procurar atualizações. Verifique a internet e tente de novo.":
         "Die Suche nach Updates ist fehlgeschlagen. Prüfe die Internetverbindung und versuche es erneut.",
+    "Nova Lite Painel": "Nova Lite Panel",
+    "Pelo dongle · {level}": "Über den Dongle · {level}",
+    "Por Bluetooth · {level}": "Per Bluetooth · {level}",
+    "Pelo dongle · estava com {level}": "Über den Dongle · zuletzt {level}",
+    "Por Bluetooth · estava com {level}": "Per Bluetooth · zuletzt {level}",
+    "Bateria quase no fim": "Akku fast leer",
+    "{level} restantes": "Noch {level}",
+    "{level} restantes. Carregue o controle.": "Noch {level}. Lade den Controller auf.",
+    "Já pode tirar o cabo.": "Du kannst das Kabel jetzt abziehen.",
+    "O painel continua aberto": "Das Panel läuft weiter",
+    "Ele fica perto do relógio. Para encerrar, use Sair no menu do ícone.":
+        "Es bleibt neben der Uhr. Zum Beenden wähle „Beenden“ im Menü des Symbols.",
+    "Registro de erros": "Fehlerprotokoll",
+    "Para relatar um problema, envie o arquivo {file} desta pasta.":
+        "Um ein Problem zu melden, sende die Datei {file} aus diesem Ordner.",
+    "Pelo cabo, o painel não lê a bateria.": "Per Kabel liest das Panel den Akku nicht.",
+    "pelo cabo, sem a bateria": "per Kabel, kein Akkustand",
+    "Dongle: controle desligado": "Dongle: Controller aus",
+    "Ajustes do controle": "Controller-Einstellungen",
+    "Os ajustes aparecem com o controle ligado ao PC por um cabo de dados.":
+        "Die Einstellungen erscheinen, wenn der Controller mit einem Datenkabel am PC angeschlossen ist.",
+    "Zona morta: até a interna, o movimento do analógico é ignorado; com a externa, ele chega ao máximo antes da borda.":
+        "Totzone: Bis zur inneren wird die Bewegung des Sticks ignoriert; mit der äußeren erreicht er den Höchstwert vor dem Rand.",
+    "{stick}: zona morta interna": "{stick}: innere Totzone",
+    "{stick}: zona morta externa": "{stick}: äußere Totzone",
+    "Interna": "Innen",
+    "Externa": "Außen",
+    "Turbo no {button}": "Turbo auf {button}",
+    "Turbo": "Turbo",
+    "O atalho M + botão continua ligando e desligando o turbo no controle.":
+        "Die Tastenkombination M + Taste schaltet Turbo weiterhin am Controller ein und aus.",
+    "Aplicar": "Übernehmen",
+    "Desfazer": "Rückgängig",
+    "Salvar": "Speichern",
+    "Salvar no controle": "Im Controller speichern",
+    "Aplicar muda o controle na hora: teste os analógicos acima. Desfazer volta ao que ele tinha quando o cabo foi ligado. Segurar HOME + START no controle volta aos ajustes de fábrica.":
+        "Übernehmen ändert den Controller sofort: Teste die Sticks oben. Rückgängig stellt wieder her, was er beim Anschließen des Kabels hatte. HOME + START am Controller gedrückt halten stellt die Werkseinstellungen wieder her.",
+    "Sem salvar, o controle pode voltar ao que era quando desligar, ou guardar a mudança mesmo assim.":
+        "Ohne Speichern kann der Controller beim Ausschalten zum vorherigen Stand zurückkehren oder die Änderung trotzdem behalten.",
+    "Lendo os ajustes do controle…": "Controller-Einstellungen werden gelesen…",
+    "Não foi possível ler os ajustes do controle.": "Die Controller-Einstellungen konnten nicht gelesen werden.",
+    "Aplicado. Para guardar de vez, salve no controle.":
+        "Übernommen. Um es dauerhaft zu behalten, speichere es im Controller.",
+    "O controle voltou ao que tinha quando o cabo foi ligado.":
+        "Der Controller hat wieder den Stand vom Anschließen des Kabels.",
+    "O controle não ficou com o que foi enviado. Os valores abaixo são os que ele tem agora.":
+        "Der Controller hat das Gesendete nicht übernommen. Die Werte unten sind die aktuellen.",
+    "O controle não respondeu. Confira o cabo e tente de novo.":
+        "Der Controller hat nicht geantwortet. Prüfe das Kabel und versuche es erneut.",
+    "Salvo no controle.": "Im Controller gespeichert.",
+    "O controle não confirmou. Confira o cabo e tente de novo.":
+        "Der Controller hat nicht bestätigt. Prüfe das Kabel und versuche es erneut.",
+    "Enviando ao controle…": "Wird an den Controller gesendet…",
+    "Salvando…": "Wird gespeichert…",
 }

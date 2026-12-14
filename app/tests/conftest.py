@@ -25,6 +25,17 @@ def own_folder(monkeypatch, tmp_path):
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
 
 
+@pytest.fixture(autouse=True)
+def no_controller(monkeypatch):
+    """A window shown a controller by cable never looks for the real one: each test gives its own fake."""
+    from novalite.device.profile import SessionError
+    from novalite.ui_painel.pages import adjust
+
+    def refuse():
+        raise SessionError("No controller in the tests")
+    monkeypatch.setattr(adjust, "open_controller", refuse)
+
+
 @pytest.fixture(scope="session")
 def original():
     if not ORIGINAL.exists():

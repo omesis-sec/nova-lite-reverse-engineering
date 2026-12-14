@@ -137,7 +137,6 @@ TEXTS = {
     "A permissão de administrador foi negada. Nada foi gravado.":
         "Administrator permission was denied. Nothing was written.",
     "O processo de gravação terminou sem aviso.": "The writing process ended without notice.",
-    "Nova Lite Painel (não oficial)": "Nova Lite Panel (unofficial)",
     "Apagar todo o histórico?": "Delete all history?",
     "As leituras da bateria serão apagadas e a estimativa de saúde recomeça do zero. Não dá para desfazer.":
         "The battery readings will be deleted and the health estimate starts over. This cannot be undone.",
@@ -149,8 +148,6 @@ TEXTS = {
     "Atualizar agora": "Refresh now",
     "Sair": "Exit",
     "Histórico apagado.": "History deleted.",
-    "O painel continua perto do relógio. Para encerrar, use Sair no menu do ícone.":
-        "The panel keeps running near the clock. To quit, use Exit in the icon's menu.",
     "Exportar histórico": "Export history",
     "Histórico salvo em {path} (leituras: {count})": "History saved to {path} (readings: {count})",
     "Apagando…": "Deleting…",
@@ -171,11 +168,11 @@ TEXTS = {
         "While the controller is on, the panel takes a reading every 30 seconds.",
     "Carregando": "Charging",
     "Carga completa": "Fully charged",
-    "Bateria baixa: {level}": "Low battery: {level}",
     "dongle não conectado": "dongle not connected",
     "sem resposta (controle desligado?)": "no response (controller off?)",
     "Seções": "Sections",
     "Cerca de {time} restantes": "About {time} left",
+    "Carga completa em cerca de {time}": "Fully charged in about {time}",
     "Cerca de {percent}% da referência, ou aproximadamente {time} de uso por carga":
         "About {percent}% of the reference, or roughly {time} of use per charge",
     "{m} min": "{m} min",
@@ -219,8 +216,6 @@ TEXTS = {
     "Nível do aviso": "Alert level",
     "De 5% a 50%.": "From 5% to 50%.",
     "Avisa quando a carga terminar.": "Alerts when charging finishes.",
-    "Controle conectado pelo dongle: {level}": "Controller connected via dongle: {level}",
-    "Controle conectado por Bluetooth: {level}": "Controller connected via Bluetooth: {level}",
     "Controle desconectado": "Controller disconnected",
     "Controle conectado": "Controller connected",
     "Avisa quando ele liga. Pelo dongle, só com o patch da bateria.":
@@ -280,8 +275,9 @@ TEXTS = {
     "Por Bluetooth, o nível vem em faixas de 10% e não entra no histórico.":
         "By Bluetooth, the level comes in 10% ranges and is not added to the history.",
     "O controle está conectado por Bluetooth.": "The controller is connected by Bluetooth.",
+    "Controle pelo cabo": "Controller by cable",
+    "O controle está conectado pelo cabo.": "The controller is connected by cable.",
     "a ferramenta de gravação não respondeu": "the writing tool did not respond",
-    "Bateria quase no fim: {level}": "Battery almost empty: {level}",
     "Ícone perto do relógio": "Icon near the clock",
     "Número": "Number",
     "Número mostra a porcentagem. Por Bluetooth, 60+ é de 60% a 69%.":
@@ -295,4 +291,57 @@ TEXTS = {
     "Baixar": "Download",
     "Não foi possível procurar atualizações. Verifique a internet e tente de novo.":
         "Could not check for updates. Check your internet connection and try again.",
+    "Nova Lite Painel": "Nova Lite Panel",
+    "Pelo dongle · {level}": "Via dongle · {level}",
+    "Por Bluetooth · {level}": "Via Bluetooth · {level}",
+    "Pelo dongle · estava com {level}": "Via dongle · was at {level}",
+    "Por Bluetooth · estava com {level}": "Via Bluetooth · was at {level}",
+    "Bateria quase no fim": "Battery almost empty",
+    "{level} restantes": "{level} left",
+    "{level} restantes. Carregue o controle.": "{level} left. Charge the controller.",
+    "Já pode tirar o cabo.": "You can unplug the cable now.",
+    "O painel continua aberto": "The panel is still running",
+    "Ele fica perto do relógio. Para encerrar, use Sair no menu do ícone.":
+        "It stays near the clock. To quit, use Exit in the icon's menu.",
+    "Registro de erros": "Error log",
+    "Para relatar um problema, envie o arquivo {file} desta pasta.":
+        "To report a problem, send the {file} file from this folder.",
+    "Pelo cabo, o painel não lê a bateria.": "By cable, the panel does not read the battery.",
+    "pelo cabo, sem a bateria": "by cable, no battery reading",
+    "Dongle: controle desligado": "Dongle: controller off",
+    "Ajustes do controle": "Controller settings",
+    "Os ajustes aparecem com o controle ligado ao PC por um cabo de dados.":
+        "The settings appear when the controller is connected to the PC with a data cable.",
+    "Zona morta: até a interna, o movimento do analógico é ignorado; com a externa, ele chega ao máximo antes da borda.":
+        "Dead zone: up to the inner one, stick movement is ignored; with the outer one, the stick reaches full scale before the edge.",
+    "{stick}: zona morta interna": "{stick}: inner dead zone",
+    "{stick}: zona morta externa": "{stick}: outer dead zone",
+    "Interna": "Inner",
+    "Externa": "Outer",
+    "Turbo no {button}": "Turbo on {button}",
+    "Turbo": "Turbo",
+    "O atalho M + botão continua ligando e desligando o turbo no controle.":
+        "The M + button shortcut still turns turbo on and off on the controller.",
+    "Aplicar": "Apply",
+    "Desfazer": "Undo",
+    "Salvar": "Save",
+    "Salvar no controle": "Save on the controller",
+    "Aplicar muda o controle na hora: teste os analógicos acima. Desfazer volta ao que ele tinha quando o cabo foi ligado. Segurar HOME + START no controle volta aos ajustes de fábrica.":
+        "Apply changes the controller at once: try the sticks above. Undo goes back to what it had when the cable was plugged in. Holding HOME + START on the controller goes back to the factory settings.",
+    "Sem salvar, o controle pode voltar ao que era quando desligar, ou guardar a mudança mesmo assim.":
+        "Without saving, the controller may go back to how it was when it turns off, or keep the change anyway.",
+    "Lendo os ajustes do controle…": "Reading the controller settings…",
+    "Não foi possível ler os ajustes do controle.": "Could not read the controller settings.",
+    "Aplicado. Para guardar de vez, salve no controle.": "Applied. To keep it for good, save it on the controller.",
+    "O controle voltou ao que tinha quando o cabo foi ligado.":
+        "The controller is back to what it had when the cable was plugged in.",
+    "O controle não ficou com o que foi enviado. Os valores abaixo são os que ele tem agora.":
+        "The controller did not keep what was sent. The values below are the ones it has now.",
+    "O controle não respondeu. Confira o cabo e tente de novo.":
+        "The controller did not answer. Check the cable and try again.",
+    "Salvo no controle.": "Saved on the controller.",
+    "O controle não confirmou. Confira o cabo e tente de novo.":
+        "The controller did not confirm. Check the cable and try again.",
+    "Enviando ao controle…": "Sending to the controller…",
+    "Salvando…": "Saving…",
 }

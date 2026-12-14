@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.5.0 (2026-12-14)
+
+### Added
+
+- The panel keeps a small error log (`painel.log`, at most about 3 MB, with no user names or device addresses) to send with a
+  problem report. **Settings** > **About** has a button that opens its folder.
+- While the controller charges through the dongle, the **Battery** page and the icon near the clock show about how long until
+  the charge is complete, learned from earlier charges.
+- With the controller plugged in by cable, the **Controller** page shows and changes the inner and outer dead zone of each
+  stick and the turbo of each button, with Apply, Undo and Save on the controller.
+
+### Changed
+
+- Notifications now say what happened in the title and the detail below it, with a picture of the battery at its level,
+  and no longer say "unofficial" in the header. The window title no longer says it either; it stays in **About**.
+- By cable, the **Battery** page and the tray icon say that the panel does not read the battery that way, and the sidebar
+  says when the dongle is waiting with the controller off.
+
+### Fixed
+
+- The controller plugged in by cable is no longer taken for the dongle or sent its queries, and the sidebar and the
+  **Dongle** page show it.
+- Through the dongle, the battery level no longer jumps a point up and down between readings. It only moves when the level
+  has really changed.
+
 ## 0.4.0 (2026-12-13)
 
 ### Added

@@ -163,3 +163,104 @@ def remaining(readings: Iterable[Reading], now: float) -> Remaining | None:
     elif any(counts):
         confidence = "medium"
     return Remaining(seconds, confidence)
+
+
+@dataclass(frozen=True)
+class Charge:
+    """One smoothed charging segment, and when it completed, if it was seen to."""
+
+    points: tuple[tuple[float, int], ...]
+    end: float | None
+
+
+def charges(readings: Iterable[Reading], max_gap: float = 120.0) -> list[Charge]:
+    """Charging segments. One completes when the next reading, within max_gap, is not charging and at 100%: the controller
+    forces 100% when its charger reports the end, and a battery unplugged early reads less."""
+    parts = segments(readings, max_gap)
+    result: list[Charge] = []
+    for index, raw in enumerate(parts):
+        if not raw.charging:
+            continue
+        after = parts[index + 1].readings[0] if index + 1 < len(parts) else None
+        done = (after is not None and not after.charging and after.percent == 100
+                and after.ts - raw.end <= max_gap)
+        points = tuple((r.ts, r.percent) for r in _smooth_segment(raw, 5).readings)
+        result.append(Charge(points, after.ts if done else None))
+    return result
+
+
+def _reached(points: tuple[tuple[float, int], ...], level: float) -> float | None:
+    """First upward crossing, interpolated; the start when it began at or above the level."""
+    if points[0][1] >= level:
+        return points[0][0]
+    previous_time, previous_percent = points[0]
+    for time, percent in points[1:]:
+        if percent >= level:
+            fraction = (level - previous_percent) / (percent - previous_percent)
+            return previous_time + fraction * (time - previous_time)
+        previous_time, previous_percent = time, percent
+    return None
+
+
+def _charge_time(charge: Charge, low: int, high: int | None) -> float | None:
+    """Seconds from low to high, or to completion when high is None. Only charges seen from low (one point of slack)."""
+    if charge.points[0][1] > low + 1:
+        return None
+    start = _reached(charge.points, low)
+    if high is None:
+        if charge.end is None:
+            return None
+        stop: float | None = charge.end
+        start = charge.end if start is None else start
+    else:
+        stop = _reached(charge.points, high)
+    if start is None or stop is None or stop < start:
+        return None
+    return stop - start
+
+
+def to_full(readings: Iterable[Reading], now: float) -> Remaining | None:
+    """Time until the charge completes, from past charges.
+
+    The way up is split at multiples of 10 below 90, and the last piece runs from 90% to the end of the charge, so that the
+    slow end and any time spent at 100% before the charger stops come from what was measured. Each piece takes the median of
+    the past charges that went through it. A piece below 90% with no history uses the rate of the current charge; the last
+    one needs at least one completed charge."""
+    samples = list(readings)
+    if not samples or not samples[-1].charging or now - samples[-1].ts > 300:
+        return None
+    *past, current = charges(samples)
+    level = current.points[-1][1]
+    pieces: list[tuple[int, int | None]] = []
+    low = level
+    while low < 90:
+        high = (low // 10 + 1) * 10
+        pieces.append((low, high))
+        low = high
+    pieces.append((low, None))
+    elapsed = current.points[-1][0] - current.points[0][0]
+    rise = level - current.points[0][1]
+    fallback = elapsed / rise if rise > 0 else None
+    seconds = 0.0
+    counts: list[int] = []
+    guessed = False
+    for index, (low, high) in enumerate(pieces):
+        times = [t for t in (_charge_time(charge, low, high) for charge in past) if t is not None]
+        if times:
+            piece = median(times)
+        elif high is not None and fallback is not None and (past or elapsed >= 600 or rise >= 3):
+            piece, guessed = (high - low) * fallback, True
+        else:
+            return None
+        if index == 0:
+            # The current charge may have been at this level for a while, as at 100% before the charger stops.
+            since = _reached(current.points, level)
+            piece = max(0.0, piece - (now - since if since is not None else 0.0))
+        seconds += piece
+        counts.append(len(times))
+    confidence: Literal["low", "medium", "high"] = "medium"
+    if guessed:
+        confidence = "low"
+    elif min(counts) >= 3:
+        confidence = "high"
+    return Remaining(seconds, confidence)

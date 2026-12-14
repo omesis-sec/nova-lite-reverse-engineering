@@ -14,8 +14,8 @@ from novalite.device.a5 import Battery, Identity
 from novalite.device.dongle import ORIGINAL, PATCHED, Status
 from novalite.ui_painel import chart as charts
 from novalite.ui_painel.app import Window
-from novalite.ui_painel.controller import Alerts
-from novalite.ui_painel.icons import battery_icon, number, number_icon, tooltip
+from novalite.ui_painel.controller import ALMOST_EMPTY, CONNECTED, DISCONNECTED, FULL, LOW, PANEL, Alerts, Notice
+from novalite.ui_painel.icons import NOTICE_SIZES, battery_icon, notice_icon, number, number_icon, tooltip
 from novalite.ui_painel.pages import battery as page
 from novalite.ui_painel.pages import settings as settings_page
 from novalite.ui_painel.pages.device import device_rows
@@ -41,11 +41,26 @@ def wait(until, timeout=5000):
 
 
 def feed(alerts, *values):
-    return [n for percent, charging in values for n in alerts.update(Battery(percent, charging))]
+    return [(n.title, n.body) for percent, charging in values for n in alerts.update(Battery(percent, charging))]
+
+
+LOW_TITLE = "Bateria baixa"
+
+
+def empty(level):
+    return "Bateria quase no fim", f"{level} restantes. Carregue o controle."
+
+
+def test_each_notice_has_its_kind_and_battery():
+    alerts = Alerts(full_enabled=True)
+    low, almost = alerts.update(Battery(15, False)) + alerts.update(Battery(5, False))
+    assert (low.kind, almost.kind) == (LOW, ALMOST_EMPTY) and low.battery == Battery(15, False)
+    alerts.update(Battery(99, True))
+    assert [(n.kind, n.battery) for n in alerts.update(Battery(100, False))] == [(FULL, Battery(100, False))]
 
 
 def test_low_battery_warns_once_per_discharge():
-    assert feed(Alerts(), (20, False), (15, False), (14, False), (16, False), (13, False)) == ["Bateria baixa: 15%"]
+    assert feed(Alerts(), (20, False), (15, False), (14, False), (16, False), (13, False)) == [(LOW_TITLE, "15% restantes")]
 
 
 @pytest.mark.parametrize("between", [(14, True), (20, False)])
@@ -54,16 +69,16 @@ def test_low_battery_rearms(between):
 
 
 def test_almost_empty_warns_again():
-    assert feed(Alerts(), (15, False), (6, False), (5, False), (4, False)) == ["Bateria baixa: 15%", "Bateria quase no fim: 5%"]
-    assert feed(Alerts(), (30, False), (3, False), (10, False)) == ["Bateria quase no fim: 3%"]
-    assert feed(Alerts(threshold=5), (6, False), (5, False), (4, False)) == ["Bateria quase no fim: 5%"]
+    assert feed(Alerts(), (15, False), (6, False), (5, False), (4, False)) == [(LOW_TITLE, "15% restantes"), empty("5%")]
+    assert feed(Alerts(), (30, False), (3, False), (10, False)) == [empty("3%")]
+    assert feed(Alerts(threshold=5), (6, False), (5, False), (4, False)) == [empty("5%")]
     assert feed(Alerts(low_enabled=False), (15, False), (4, False)) == []
 
 
 def test_low_battery_by_bluetooth_tells_the_range():
     alerts = Alerts()
-    levels = [n for percent in (20, 10, 0) for n in alerts.update(Battery(percent, False, exact=False))]
-    assert levels == ["Bateria baixa: 10–19%", "Bateria quase no fim: 0–9%"]
+    levels = [(n.title, n.body) for percent in (20, 10, 0) for n in alerts.update(Battery(percent, False, exact=False))]
+    assert levels == [(LOW_TITLE, "10–19% restantes"), empty("0–9%")]
 
 
 def test_controller_turned_off_does_not_rearm():
@@ -72,9 +87,33 @@ def test_controller_turned_off_does_not_rearm():
 
 
 def test_full_charge():
-    assert feed(Alerts(full_enabled=True), (99, True), (100, False), (100, False)) == ["Carga completa"]
+    assert feed(Alerts(full_enabled=True), (99, True), (100, False), (100, False)) == [("Carga completa", "Já pode tirar o cabo.")]
     assert feed(Alerts(full_enabled=True), (60, True), (60, False)) == []
     assert feed(Alerts(), (99, True), (100, False)) == []
+
+
+@pytest.mark.parametrize("notice", [
+    Notice(CONNECTED, "t", "b", Battery(80, False)), Notice(CONNECTED, "t", "b", Battery(60, True, exact=False)),
+    Notice(LOW, "t", "b", Battery(15, False)), Notice(ALMOST_EMPTY, "t", "b", Battery(0, False)),
+    Notice(FULL, "t", "b", Battery(100, False)), Notice(DISCONNECTED, "t", "b", Battery(40, False)),
+    Notice(DISCONNECTED, "t", "b"), Notice(PANEL, "t", "b")])
+def test_every_notice_has_its_own_picture(notice):
+    icon = notice_icon(notice)
+    for size in NOTICE_SIZES:
+        assert not icon.pixmap(size, size).isNull()
+    assert max(s.width() for s in icon.availableSizes()) >= 256       # sharp when Windows shows it large
+
+
+def test_notifications_have_a_title_a_body_and_a_picture(window):
+    shown = []
+    window.tray.showMessage = lambda *args: shown.append(args)
+    window.controller.notice.emit(Notice(LOW, "Bateria baixa", "15% restantes", Battery(15, False)))
+    window.settings.setValue("tray_notice", False)
+    window._to_tray()
+    assert [args[:2] for args in shown] == [("Bateria baixa", "15% restantes"), (
+        "O painel continua aberto", "Ele fica perto do relógio. Para encerrar, use Sair no menu do ícone.")]
+    assert all(not args[2].isNull() for args in shown)
+    assert "oficial" not in window.windowTitle()
 
 
 def test_poller_survives_errors_and_stops_cleanly():
@@ -533,7 +572,7 @@ def test_language_changes_at_once_and_is_kept(window):
     window.nav.setCurrentRow(3)
     window.preferences.language.chosen.emit("en")
     wait(lambda: window.nav.item(0).text() == "Battery")
-    assert window.nav.currentRow() == 3 and window.windowTitle() == "Nova Lite Panel (unofficial)"
+    assert window.nav.currentRow() == 3 and window.windowTitle() == "Nova Lite Panel"
     assert window.battery.state.text() == "In use" and window.battery.percent.text() == "59%"
     assert len(window.battery.chart.readings) == 1 and window.settings.value("language") == "en"
     assert [a.text() for a in window.menu.actions() if a.text()] == ["Open panel", "Refresh now", "Exit"]
@@ -623,5 +662,73 @@ def test_frequent_readings_do_not_fill_the_history(tmp_path):
             c.accept(Status(True, battery=Battery(percent, charging)))
         # the level wavers every 2 s: kept once in 10 s, but charging is kept at once
         assert [(b.percent, b.charging) for b in recorded[3:]] == [(48, True)]
+    finally:
+        c.close()
+
+
+def test_time_to_a_full_charge_only_while_charging_through_the_dongle():
+    charging = Status(True, battery=Battery(59, True))
+    full = Remaining(2700, "high")
+    assert page.estimate_text(charging, None, full) == "Carga completa em cerca de 45 min"
+    assert page.estimate_text(charging, None, Remaining(2700, "low")) == \
+        "Carga completa em cerca de 45 min (estimativa inicial)"
+    assert page.estimate_text(charging, Remaining(15600, "high"), None) == ""   # no number without completed charges
+    assert page.estimate_text(charging, None, Remaining(30, "high")) == ""      # done in less than a minute
+    assert page.estimate_text(ON, Remaining(15600, "high"), full) == "Cerca de 4 h 20 min restantes"
+    by_bluetooth = Status(False, battery=Battery(50, True, False), bluetooth=True)
+    assert page.estimate_text(by_bluetooth, None, full) == ""
+    assert tooltip(charging, Remaining(15600, "high"), full) == \
+        "Nova Lite: 59% (carregando)\nCarga completa em cerca de 45 min"
+    assert tooltip(charging, None, None) == "Nova Lite: 59% (carregando)"
+    assert tooltip(by_bluetooth, None, full) == "Nova Lite: 50–59% (carregando)"
+    assert tooltip(ON, Remaining(15600, "high"), full) == "Nova Lite: 59%\nCerca de 4 h 20 min restantes"
+
+
+def test_page_shows_the_charge_estimate_from_the_history(tmp_path):
+    from novalite.battery.store import Store
+    from novalite.ui_painel.controller import Controller
+    # a completed charge from 50% to the end in 50 minutes, a point a minute and 0 min at 100%
+    with Store(tmp_path / "h.db") as store:
+        for minute in range(51):
+            store.add(Reading(minute * 60.0, 50 + minute, True))
+        store.add(Reading(51 * 60.0, 100, False))
+    now = [10000.0]
+    c = Controller(tmp_path / "h.db", lambda: now[0])
+    p, emitted = page.BatteryPage(lambda: None), []
+    c.history.connect(lambda *args: (emitted.append(args), p.set_history(*args)))
+    try:
+        charging = Status(True, battery=Battery(70, True))
+        p.set_status(charging)
+        for at in range(0, 300, 30):
+            now[0] = 10000.0 + at
+            c.accept(Status(True, battery=Battery(70, True)))
+        wait(lambda: len(emitted) >= 10)
+        assert len(emitted[-1]) == 4 and emitted[-1][3] is not None
+        assert p.estimate.text().startswith("Carga completa em cerca de") and not p.estimate.isHidden()
+        p.set_status(ON)
+        assert p.estimate.text() == "Tempo restante: aprendendo com o seu uso"
+    finally:
+        c.close()
+
+
+def test_the_level_shown_is_steady_and_the_history_keeps_the_readings(tmp_path):
+    from novalite.ui_painel.controller import Controller
+    now, recorded, emitted, notices = [1000.0], [], [], []
+    c = Controller(tmp_path / "h.db", lambda: now[0])
+    c._record.connect(recorded.append)
+    c.changed.connect(emitted.append)
+    c.notice.connect(notices.append)
+    c.alerts.threshold = 46
+    try:
+        for at, percent in enumerate((47, 46, 47, 46, 47, 46, 47)):
+            now[0] = 1000.0 + 2 * at
+            c.accept(Status(True, identity=Identity(16, "Nova Lite"), battery=Battery(percent, False), patch=PATCHED))
+        assert [s.battery.percent for s in emitted] == [47] * 7
+        assert all(s.identity == Identity(16, "Nova Lite") and s.patch == PATCHED for s in emitted)
+        assert [b.percent for b in recorded] == [47, 46]                # as before: the readings, once in 10 s
+        assert notices == []                                            # 46 was read, but not shown
+        bluetooth = Status(False, battery=Battery(60, False, exact=False), bluetooth=True)
+        c.accept(bluetooth)
+        assert emitted[-1] is bluetooth
     finally:
         c.close()

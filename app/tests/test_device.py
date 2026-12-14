@@ -69,7 +69,9 @@ MODE = [frame(0xFA, b"\x11\x06\x01")]
 def status(replies, monkeypatch):
     clock = iter(range(10 ** 6))
     monkeypatch.setattr(dongle, "time", SimpleNamespace(monotonic=lambda: next(clock) * 0.05))
-    return dongle.read_status(lambda: SimpleNamespace(path="x", vid=0x045E, pid=0x028E), FakeDongle(replies))
+    replies = {0xD3: [frame(0xFF, b"\xd3")], **replies}        # the dongle refuses the D3 that tells it from the controller
+    return dongle.read_status(lambda: [SimpleNamespace(path="x", vid=0x045E, pid=0x028E)], FakeDongle(replies),
+                              dongle.Kinds())
 
 
 def test_patched_dongle(monkeypatch):
@@ -97,13 +99,13 @@ def test_unrelated_frames_are_skipped(monkeypatch):
 
 
 def test_no_dongle():
-    assert dongle.read_status(lambda: None) == dongle.Status(False)
+    assert dongle.read_status(lambda: (), kinds=dongle.Kinds()) == dongle.Status(False)
 
 
 def test_dongle_unplugged_halfway():
     def gone(_):
         raise OSError(1167, "gone")
-    assert not dongle.read_status(lambda: SimpleNamespace(path="x", vid=1, pid=1), gone).connected
+    assert not dongle.read_status(lambda: [SimpleNamespace(path="x", vid=1, pid=1)], gone, dongle.Kinds()).connected
 
 
 def test_storage_descriptor():

@@ -25,6 +25,8 @@ def state_text(status):
     if status is None:
         return tr("Procurando o dongle…")
     if status.battery is None:
+        if status.cable:           # then a dongle, if any, has no controller
+            return tr("Controle pelo cabo")
         if not status.connected:
             return tr("Dongle não conectado")
         if status.patch == dongle.ORIGINAL:
@@ -41,6 +43,8 @@ def hint_text(status):
         return ""
     if status.battery is not None:
         return "" if status.battery.exact else tr("Por Bluetooth, o nível vem em faixas de 10% e não entra no histórico.")
+    if status.cable:
+        return tr("Pelo cabo, o painel não lê a bateria.")
     if not status.connected:
         return tr("Conecte o dongle USB ou ligue o controle por Bluetooth.")
     if status.patch == dongle.ORIGINAL:
@@ -48,13 +52,25 @@ def hint_text(status):
     return tr("Ligue o controle para ver a bateria.")
 
 
-def estimate_text(status, estimate):
-    if status is None or status.battery is None or status.battery.charging:
+def _guess(text, estimate):
+    return f"{text} ({tr('estimativa inicial')})" if estimate.confidence == "low" else text
+
+
+def charge_text(battery, charge):
+    """The time to a full charge, only while charging through the dongle and only when there is one to show."""
+    if battery is None or not battery.charging or not battery.exact or charge is None or charge.seconds < 60:
         return ""
+    return _guess(tr("Carga completa em cerca de {time}", time=duration(charge.seconds)), charge)
+
+
+def estimate_text(status, estimate, charge=None):
+    if status is None or status.battery is None:
+        return ""
+    if status.battery.charging:
+        return charge_text(status.battery, charge)
     if estimate is None:
         return tr("Tempo restante: aprendendo com o seu uso")
-    text = tr("Cerca de {time} restantes", time=duration(estimate.seconds))
-    return f"{text} ({tr('estimativa inicial')})" if estimate.confidence == "low" else text
+    return _guess(tr("Cerca de {time} restantes", time=duration(estimate.seconds)), estimate)
 
 
 def health_text(health):
@@ -88,7 +104,7 @@ class Cycles(QWidget):
 class BatteryPage(Page):
     def __init__(self, open_installer):
         super().__init__(tr("Bateria"))
-        self._status, self._estimate = None, None
+        self._status, self._estimate, self._charge = None, None, None
         now = QWidget()
         now.setFixedHeight(84)
         row = QHBoxLayout(now)
@@ -155,14 +171,14 @@ class BatteryPage(Page):
         """The low-battery warning, or None when it is off."""
         self.scale.set_threshold(threshold)
 
-    def set_history(self, readings, estimate, health):
-        self._estimate = estimate
+    def set_history(self, readings, estimate, health, charge=None):
+        self._estimate, self._charge = estimate, charge
         self.chart.set_data(readings)
         self.health.setText(health_text(health))
         self.cycles.set(health)
         self._show_estimate()
 
     def _show_estimate(self):
-        value = hint_text(self._status) or estimate_text(self._status, self._estimate)
+        value = hint_text(self._status) or estimate_text(self._status, self._estimate, self._charge)
         self.estimate.setText(value)
         self.estimate.setVisible(bool(value))

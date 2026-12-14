@@ -5,13 +5,15 @@
 Programa não oficial para Windows, para o GameSir Nova Lite usado com o dongle USB. Está em português, inglês,
 espanhol, alemão e chinês simplificado.
 
-- **Painel**: nível da bateria perto do relógio, histórico, tempo restante, estimativa da saúde da bateria, aviso de bateria
-  baixa, avisos quando o controle conecta ou desconecta e teste dos botões, dos analógicos e da vibração, com um teste de
-  circularidade de cada analógico. Também funciona com o controle por Bluetooth, em que o nível vem em faixas de 10%.
+- **Painel**: nível da bateria perto do relógio, histórico, tempo restante, tempo até a carga completa, estimativa da saúde
+  da bateria, aviso de bateria baixa, avisos quando o controle conecta ou desconecta e teste dos botões, dos analógicos e da
+  vibração, com um teste de circularidade de cada analógico. Com o controle ligado pelo cabo, muda a zona morta de cada
+  analógico e o turbo de cada botão. Também funciona com o controle por Bluetooth, em que o nível vem em faixas de 10%.
 - **Instalador**: instala o firmware oficial no dongle, com ou sem o patch de bateria.
 
 O firmware original do dongle não informa a bateria, por isso ver a bateria pelo dongle exige o patch, assim
-como os avisos de conexão. O controle não é modificado.
+como os avisos de conexão. O firmware do controle não é modificado; pelo cabo, o painel só muda os ajustes de zona morta e
+turbo, que HOME + START no controle volta aos de fábrica.
 
 ## O que você precisa ter
 
@@ -22,6 +24,7 @@ Windows de 64 bits; foi testado no Windows 11. Não é preciso instalar mais nad
 | Ver a bateria pelo dongle | Dongle com o patch de bateria |
 | Ver a bateria por Bluetooth | Controle no modo Bluetooth (**HOME + B**), pareado como "Wireless Controller". Sem dongle nem patch |
 | Testar o controle | Modo XInput, ou Bluetooth como acima |
+| Mudar a zona morta e o turbo | Controle ligado ao PC por um cabo USB de dados, no modo XInput |
 | Instalar o firmware ou o patch | Dongle, internet e permissão de administrador |
 
 **Você não precisa procurar firmware nem DLL.** O instalador baixa para você.
@@ -61,7 +64,7 @@ Para tirar o patch do dongle, instale o firmware de novo com o patch desativado.
 
 - O instalador só grava arquivos com SHA-256 conhecido: o V16 original ou o patch testado em hardware real.
 - Ele para se encontrar o controle em vez do dongle, mais de um aparelho ou um arquivo que não corresponde ao aparelho.
-- O painel só envia três consultas de leitura ao dongle e, durante o teste, a vibração. As leituras da bateria ficam no seu computador.
+- O painel só envia três consultas de leitura ao dongle e, durante o teste, a vibração. Para distinguir o dongle do controle ligado pelo cabo, que o Windows vê como iguais, ele antes manda a cada um uma consulta de leitura. Pelo cabo, o controle só tem os ajustes lidos, e gravados ou salvos quando você clica em **Aplicar**, **Desfazer** ou **Salvar**. As leituras da bateria ficam no seu computador.
 - Só usa a internet para baixar esses dois arquivos e, quando você clica em **Procurar atualizações**, para consultar a versão mais recente no GitHub.
 
 ## Saúde da bateria

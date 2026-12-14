@@ -1,12 +1,16 @@
 """The Nova Lite paired by Bluetooth. It presents itself as a DualShock 4 and sends its buttons and battery without being
 asked. The only thing that this module sends is the vibration."""
+import logging
 import threading
 import time
 import zlib
 
+from ..log import failures
 from . import hid
 from .a5 import Battery
 from .xinput import PadState
+
+log = logging.getLogger(__name__)
 
 IDS = {(0x054C, 0x09CC), (0x054C, 0x05C4)}
 BLUETOOTH = "{00001124-0000-1000-8000-00805f9b34fb}"       # in the path of every Bluetooth HID device
@@ -95,9 +99,12 @@ def read_battery(timeout=0.8, find=find, open_=_open):
             while (left := end - time.monotonic()) > 0:
                 report = device.read_report(left)
                 if report and (level := battery(report)):
+                    failures.worked("Reading the battery by Bluetooth")
                     return level
     except OSError:
-        pass
+        failures.failed("Reading the battery by Bluetooth")
+        return None
+    failures.worked("Reading the battery by Bluetooth")
     return None
 
 
@@ -122,8 +129,9 @@ class Stream:
                     if data != last:
                         last, count = data, count + 1
                         self.state = pad_state(data, count)
-        except OSError:
-            pass
+        except OSError as e:
+            if self.alive:          # not closed by the panel: the controller went away, or something failed
+                log.info("Bluetooth input stopped: %s", e)
         self.alive = False
 
     @property
@@ -138,7 +146,9 @@ class Stream:
         try:
             self._send(self._path, vibration(left, right))
         except OSError:
+            failures.failed("Vibration by Bluetooth")
             return False
+        failures.worked("Vibration by Bluetooth")
         return True
 
     def close(self):

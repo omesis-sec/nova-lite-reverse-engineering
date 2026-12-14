@@ -5,14 +5,15 @@
 An unofficial Windows program for the GameSir Nova Lite with its USB dongle. It is available in
 English, Portuguese, Spanish, German and Simplified Chinese.
 
-- **Panel**: battery level by the clock, history, time remaining, a battery health estimate, low-battery warnings, alerts
-  when the controller connects or disconnects, and a button, stick and vibration test, with a circularity test for each stick.
-  It also works with the controller paired by Bluetooth, where the level comes in 10% steps.
+- **Panel**: battery level by the clock, history, time remaining, time until the charge is complete, a battery health
+  estimate, low-battery warnings, alerts when the controller connects or disconnects, and a button, stick and vibration test,
+  with a circularity test for each stick. With the controller plugged in by cable, it changes the dead zone of each stick and
+  the turbo of each button. It also works with the controller paired by Bluetooth, where the level comes in 10% steps.
 - **Installer**: installs the official firmware on the dongle, with or without the battery patch.
 
 The dongle's original firmware does not report the battery, so seeing it through the dongle needs the patch, and so do the
-connection alerts. The controller itself is
-not modified.
+connection alerts. The controller's firmware is not modified; by cable, the panel only changes its dead zone and turbo
+settings, which HOME + START on the controller sets back to the factory ones.
 
 ## What you need
 
@@ -23,6 +24,7 @@ not modified.
 | See the battery through the dongle | The dongle with the battery patch |
 | See the battery over Bluetooth | The controller in Bluetooth mode (**HOME + B**), paired as "Wireless Controller". No dongle or patch |
 | Test the controller | XInput mode, or Bluetooth as above |
+| Change the dead zone and the turbo | The controller plugged into the PC by a USB data cable, in XInput mode |
 | Install the firmware or the patch | The dongle, an internet connection and administrator rights |
 
 **You do not need to find any firmware or DLL.** The installer downloads them for you.
@@ -63,7 +65,7 @@ To remove the patch from the dongle, install the firmware again with the patch t
 
 - The installer only writes files with a known SHA-256: the original V16 or the patch tested on real hardware.
 - It stops if it finds the controller instead of the dongle, more than one device, or a file that does not match the device.
-- The panel only sends three read-only queries to the dongle and, during the test, the vibration. Battery readings stay on your computer.
+- The panel only sends three read-only queries to the dongle and, during the test, the vibration. To tell the dongle from the controller plugged in by cable, which look the same to Windows, it first sends each one a read-only query. By cable, the controller only gets its settings read, and written or saved when you click **Apply**, **Undo** or **Save**. Battery readings stay on your computer.
 - It only uses the internet to download those two files and, when you click **Check for updates**, to ask GitHub for the latest version.
 
 ## Battery health

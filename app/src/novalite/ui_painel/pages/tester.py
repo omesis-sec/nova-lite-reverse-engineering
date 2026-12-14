@@ -7,6 +7,7 @@ from novalite.ui.controls import Button, ComboBox, Page, Row, Rule, Switch, Text
 from novalite.ui.tokens import Space
 
 from ..circularity import Trace
+from .adjust import AdjustSection
 from .pad import ButtonGrid, PadDrawing, StickDial
 
 FRAME_MS, SCAN_MS, RUMBLE_MS = 16, 1000, 1000
@@ -45,9 +46,10 @@ class Columns(QWidget):
 
 
 class TesterPage(Page):
-    """Reads the controller only while visible. Whatever happens, vibration is turned off again."""
+    """Reads the controller only while visible. Whatever happens, vibration is turned off again. Below the test, the
+    controller's settings by cable (`adjuster`, an adjust.Adjuster)."""
 
-    def __init__(self, api=None):
+    def __init__(self, api=None, adjuster=None):
         super().__init__(tr("Controle"))
         self.api, self.active, self._rumbling, self._dongle = api or Pads(), False, None, False
         self.slots = ComboBox()
@@ -92,6 +94,11 @@ class TesterPage(Page):
 
         self.drawing = PadDrawing()
         self.box.addWidget(Columns(values, self.drawing), 1)
+        self.adjust = None
+        if adjuster is not None:
+            self.box.addSpacing(Space.XL)
+            self.adjust = AdjustSection(adjuster)
+            self.box.addWidget(self.adjust)
 
         self.frame = QTimer(self, interval=FRAME_MS)
         self.frame.timeout.connect(self._read)

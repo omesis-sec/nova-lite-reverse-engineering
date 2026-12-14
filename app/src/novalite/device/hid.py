@@ -1,4 +1,5 @@
-"""Windows HID access to the dongle's vendor interface (usage page 0xFF7A, 64-byte reports), with real timeouts."""
+"""Windows HID access to the vendor interface (usage page 0xFF7A, 64-byte reports) of the dongle and of the controller by
+cable, with real timeouts."""
 import ctypes
 import ctypes.wintypes as w
 import time
@@ -7,7 +8,8 @@ from dataclasses import dataclass
 
 USAGE_PAGE = 0xFF7A
 REPORT = 65         # report ID 0 + 64 bytes
-# Every identity the dongle takes, by USB mode: XInput, XInput (GameSir), DInput, Switch, detection.
+# Every identity the dongle takes, by USB mode: XInput, XInput (GameSir), DInput, Switch, detection. The controller by cable
+# takes the same ones, with the same interfaces (re/perfil_controle/aparelho/RESULTADO.md).
 DONGLE_IDS = {(0x045E, 0x028E), (0x3537, 0x1040), (0x3537, 0x1041), (0x057E, 0x2009), (0x3537, 0x2106)}
 
 GENERIC_READ, GENERIC_WRITE, GENERIC_READ_WRITE, SHARE_READ_WRITE, OPEN_EXISTING, FILE_FLAG_OVERLAPPED = 0x80000000, 0x40000000, 0xC0000000, 3, 3, 0x40000000
@@ -125,13 +127,16 @@ def describe(path):
         _k32.CloseHandle(h)
 
 
-def find_dongle():
-    """The dongle's vendor interface, or None. Both the USB identity and the report layout must match."""
+def candidates():
+    """Every vendor interface that may be the dongle or the controller by cable, without talking to them.
+
+    Both the USB identity and the report layout must match. Only an answer tells the two apart (`dongle.classify`)."""
+    found = []
     for path in paths():
         info = describe(path)
         if info and (info[0], info[1]) in DONGLE_IDS and info[2:] == (USAGE_PAGE, REPORT, REPORT):
-            return DeviceInfo(path, info[0], info[1])
-    return None
+            found.append(DeviceInfo(path, info[0], info[1]))
+    return tuple(found)
 
 
 class HidDevice:
@@ -143,7 +148,7 @@ class HidDevice:
                                    FILE_FLAG_OVERLAPPED, None)
         if self._h in (None, INVALID_HANDLE):
             self._h = None
-            raise HidError(ctypes.get_last_error(), "Não foi possível abrir o dongle")
+            raise HidError(ctypes.get_last_error(), "Não foi possível abrir o dongle ou o controle")
         self._event = _k32.CreateEventW(None, True, False, None)
 
     def close(self):
@@ -167,13 +172,13 @@ class HidDevice:
         if not func(self._h, buf, size, None, byref(ov)):
             error = ctypes.get_last_error()
             if error != ERROR_IO_PENDING:
-                raise HidError(error, "Falha na comunicação com o dongle")
+                raise HidError(error, "Falha na comunicação com o dongle ou o controle")
             if _k32.WaitForSingleObject(self._event, max(0, int(timeout * 1000))) != WAIT_OBJECT_0:
                 _k32.CancelIoEx(self._h, byref(ov))
                 # It may have completed just before the cancel; wait so the kernel is done with buf and ov.
                 return done.value if _k32.GetOverlappedResult(self._h, byref(ov), byref(done), True) else None
         if not _k32.GetOverlappedResult(self._h, byref(ov), byref(done), True):
-            raise HidError(ctypes.get_last_error(), "Falha na comunicação com o dongle")
+            raise HidError(ctypes.get_last_error(), "Falha na comunicação com o dongle ou o controle")
         return done.value
 
     def write(self, packet, timeout=1.0):
@@ -182,7 +187,7 @@ class HidDevice:
     def write_report(self, report, timeout):
         """One report, that starts with its ID byte."""
         if self._transfer(_k32.WriteFile, bytes(report).ljust(self._size, b"\0"), self._size, timeout) is None:
-            raise HidError(0, "O dongle não aceitou o comando a tempo")
+            raise HidError(0, "O dongle ou o controle não aceitou o comando a tempo")
 
     def read(self, timeout):
         """One report without its ID byte, or None on timeout."""

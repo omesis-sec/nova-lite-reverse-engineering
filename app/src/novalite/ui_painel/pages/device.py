@@ -29,9 +29,12 @@ def state(s):
     """What the dongle is doing, and what to do about it."""
     if s is None:
         return tr("Procurando o dongle…"), ""
+    cable = tr("O controle está conectado pelo cabo.") if s.cable else ""     # then the dongle has no controller
     if not s.connected:
-        return tr("Dongle não conectado"), tr("O controle está conectado por Bluetooth.") if s.bluetooth else tr("Conecte o dongle USB ao computador.")
-    return tr("Dongle conectado"), "" if s.identity else tr("Ligue o controle para ler os dados do dongle.")
+        if s.bluetooth:
+            return tr("Dongle não conectado"), tr("O controle está conectado por Bluetooth.")
+        return tr("Dongle não conectado"), cable or tr("Conecte o dongle USB ao computador.")
+    return tr("Dongle conectado"), "" if s.identity else cable or tr("Ligue o controle para ler os dados do dongle.")
 
 
 class Fact(Row):

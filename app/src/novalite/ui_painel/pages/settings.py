@@ -5,7 +5,7 @@ from PySide6.QtCore import QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QHBoxLayout, QWidget
 
-from novalite import VERSION
+from novalite import VERSION, log
 from novalite.i18n import tr
 from novalite.ui import prefs, theme
 from novalite.ui.controls import Button, Page, Row, Segmented, SpinBox, Status, Switch, Text
@@ -54,9 +54,10 @@ class SettingsPage(Page):
     language_changed = Signal()
     icon_changed = Signal()
 
-    def __init__(self, settings, alerts, startup, updates_, export, clear):
+    def __init__(self, settings, alerts, startup, updates_, export, clear, folder=None):
         super().__init__(tr("Ajustes"), Size.MEASURE)
         self.settings, self.alerts, self.startup, self.updates = settings, alerts, startup, updates_
+        self.folder = folder or prefs.folder()
         self.language = LanguageBox(prefs.language(settings))
         self.language.chosen.connect(self._set_language)
         self.box.addWidget(Row(tr("Idioma"), self.language))
@@ -117,6 +118,9 @@ class SettingsPage(Page):
         self.update_status = Status()
         self.box.addSpacing(Space.S)
         self.box.addWidget(self.update_status)
+        self.log_button = Button(tr("Abrir pasta"), self._open_log, "folder")
+        self.box.addWidget(Row(tr("Registro de erros"), self.log_button,
+                               tr("Para relatar um problema, envie o arquivo {file} desta pasta.", file=log.NAME)))
         self.box.addStretch()
         self.updates.changed.connect(self._show_update)
         self._show_update()
@@ -156,6 +160,9 @@ class SettingsPage(Page):
             updates.AVAILABLE: ("info", tr("A versão {version} está disponível.", version=self.updates.version)),
             updates.FAILED: ("error", tr("Não foi possível procurar atualizações. Verifique a internet e tente de novo.")),
         }.get(state, ("", "")))
+
+    def _open_log(self):
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.folder)))
 
     def _set_language(self, code):
         if code != prefs.language(self.settings):

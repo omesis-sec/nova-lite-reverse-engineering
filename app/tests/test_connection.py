@@ -17,7 +17,9 @@ BT = Status(False, battery=Battery(60, False, exact=False), bluetooth=True)
 BT_AND_DONGLE = Status(True, Identity(16, "x"), 6, Battery(60, False, exact=False), PATCHED, *XINPUT, bluetooth=True)
 ORIGINAL_FW = Status(True, Identity(16, "x"), 6, None, ORIGINAL, *XINPUT)
 
-ON_DONGLE, ON_BT, OFF = "Controle conectado pelo dongle: 80%", "Controle conectado por Bluetooth: 60–69%", "Controle desconectado"
+ON_DONGLE, ON_BT = ("Controle conectado", "Pelo dongle · 80%"), ("Controle conectado", "Por Bluetooth · 60–69%")
+OFF, OFF_BT = (("Controle desconectado", "Pelo dongle · estava com 80%"),
+               ("Controle desconectado", "Por Bluetooth · estava com 60–69%"))
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -32,7 +34,7 @@ def notices(*readings, step=2.0, **options):
         if isinstance(reading, (int, float)):
             now += reading
             continue
-        out += alerts.connection(reading, now)
+        out += [(n.title, n.body) for n in alerts.connection(reading, now)]
         now += step
     return out
 
@@ -56,9 +58,9 @@ def test_by_the_dongle():
 
 def test_by_bluetooth():
     assert notices(NONE, NONE, BT) == [ON_BT]
-    assert notices(BT, NONE, NONE, NONE) == [OFF]
+    assert notices(BT, NONE, NONE, NONE) == [OFF_BT]
     assert notices(*settled(SILENT), BT) == [ON_BT]                     # the dongle is plugged in but unused
-    assert notices(BT_AND_DONGLE, *settled(SILENT)) == [OFF]
+    assert notices(BT_AND_DONGLE, *settled(SILENT)) == [OFF_BT]
 
 
 def test_one_failed_reading_says_nothing():
@@ -175,7 +177,7 @@ def test_the_window_warns_by_the_tray(tmp_path):
     try:
         w.poller.close()
         shown, now = [], [1000.0]
-        w.controller.notice.connect(shown.append)
+        w.controller.notice.connect(lambda n: shown.append((n.title, n.body)))
         w.controller.clock = lambda: now[0]
         assert w.preferences.left.isChecked() and w.preferences.joined.isChecked()      # the defaults
         w.preferences.left.setChecked(False)

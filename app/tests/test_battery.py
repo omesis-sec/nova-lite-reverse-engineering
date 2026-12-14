@@ -3,6 +3,7 @@
 from contextlib import closing
 from dataclasses import FrozenInstanceError
 from pathlib import Path
+from statistics import median
 import random
 import sqlite3
 import subprocess
@@ -18,6 +19,7 @@ from novalite.battery import (
     BASELINE_CYCLES, HIGH, LOW, Discharge, Health, Reading, Remaining, Segment,
     Store, active_time_between, cycles, health, remaining, segments, smooth,
 )
+from novalite.battery.estimate import charges, to_full
 
 
 BATTERY_ROOT = Path(__file__).resolve().parents[1] / "src" / "novalite" / "battery"
@@ -322,3 +324,137 @@ def test_two_hundred_thousand_readings_in_a_few_seconds():
     assert health(samples).status == "ok"
     assert remaining(samples[:-1], now=samples[-2].ts) is not None
     assert time.perf_counter() - start < 6.0
+
+
+# Charging, seconds per point: steady up to 90%, slower to 95%, slowest to 100%, then CHARGE_TAIL seconds at 100% before
+# the charger stops and the controller reports a full charge.
+def charge_rate(point: int) -> float:
+    return 50 if point < 90 else 90 if point < 95 else 200
+
+
+CHARGE_TAIL = 900
+
+
+def charging(start: float, percent: int, scale: float = 1.0, rng: random.Random | None = None,
+             step: float = 10) -> tuple[list[Reading], float]:
+    """A charge from `percent` that completes, and when it does."""
+    result, ts, level = [], start, float(percent)
+    while level < 100:
+        noise = rng.choice((-1, 0, 0, 1)) if rng else 0
+        result.append(Reading(ts, min(100, max(0, int(level) + noise)), True))
+        level += step / (charge_rate(int(level)) * scale)
+        ts += step
+    end = ts + CHARGE_TAIL * scale
+    while ts < end:
+        result.append(Reading(ts, rng.choice((99, 100, 100)) if rng else 100, True))
+        ts += step
+    result.append(Reading(end, 100, False))
+    return result, end
+
+
+def to_end(percent: int) -> float:
+    """Exact time from `percent` to the end of a noiseless charge at scale 1."""
+    return sum(charge_rate(point) for point in range(percent, 100)) + CHARGE_TAIL
+
+
+def charge_history(starts: list[int], scales: list[float] | None = None,
+                   rng: random.Random | None = None) -> tuple[list[Reading], float]:
+    """Completed charges, each followed by some use. Returns the readings and when the next charge may start."""
+    result, ts = [], 0.0
+    for index, percent in enumerate(starts):
+        readings, end = charging(ts, percent, scales[index] if scales else 1.0, rng)
+        result += readings
+        result += [Reading(end + 30 * (i + 1), 100 - i // 3, False) for i in range(60)]
+        ts = result[-1].ts + 3600
+    return result, ts
+
+
+def test_charges_completion_needs_the_next_reading_at_100_and_close():
+    done, _ = charging(0, 80)
+    assert [c.end for c in charges(done)] == [done[-1].ts]
+    unplugged = done[:-1] + [Reading(done[-2].ts + 10, 97, False)]
+    assert [c.end for c in charges(unplugged)] == [None]
+    late = done[:-1] + [Reading(done[-2].ts + 600, 100, False)]
+    assert [c.end for c in charges(late)] == [None]
+    assert charges([Reading(0, 50, False)]) == []
+
+
+def test_to_full_shows_nothing_without_a_completed_charge():
+    assert to_full([], now=0) is None
+    assert to_full([Reading(0, 50, False)], now=0) is None
+    current, _ = charging(0, 30)
+    current = [r for r in current if r.charging]
+    # a long first charge, even at 99%, has no measured end to aim for
+    for index in (0, 100, 300, len(current) - 1):
+        assert to_full(current[:index + 1], now=current[index].ts) is None
+    # one that was unplugged early does not measure the end either
+    unplugged = current[:300] + [Reading(current[299].ts + 10, 70, False)]
+    later = [Reading(unplugged[-1].ts + 3600 + i * 10, 40 + i // 5, True) for i in range(100)]
+    assert to_full(unplugged + later, now=later[-1].ts) is None
+
+
+def test_to_full_only_while_charging_and_fresh():
+    past, start = charge_history([20])
+    current, _ = charging(start, 40)
+    sample = current[:50]
+    assert to_full(past + sample, now=sample[-1].ts) is not None
+    assert to_full(past + sample, now=sample[-1].ts + 301) is None
+    assert to_full(past + sample + [Reading(sample[-1].ts + 10, 45, False)], now=sample[-1].ts + 10) is None
+
+
+def test_to_full_learns_the_slow_end_and_the_time_at_100():
+    for count, confidence in ((1, "medium"), (3, "high")):
+        past, start = charge_history([10] * count)
+        current, end = charging(start, 20)
+        for level in (20, 45, 85, 91, 96, 99):
+            index = next(i for i, r in enumerate(current) if r.percent == level) + 5
+            result = to_full(past + current[:index + 1], now=current[index].ts)
+            assert result.confidence == confidence
+            assert result.seconds == pytest.approx(end - current[index].ts, rel=0.05, abs=60), level
+        # already at 100% for a while: only the rest of the measured tail is left
+        index = next(i for i, r in enumerate(current) if r.percent == 100) + 30
+        result = to_full(past + current[:index + 1], now=current[index].ts)
+        assert result.seconds == pytest.approx(end - current[index].ts, abs=60)
+    # a simple average rate would be far off near the end: 96% to the end takes more than 96 points' worth
+    assert to_end(96) > 4 * 50 * 4
+
+
+def test_to_full_is_close_to_later_charges_with_noise_and_varying_batteries():
+    rng = random.Random(3)
+    starts = [rng.randint(10, 60) for _ in range(8)]
+    scales = [rng.uniform(0.9, 1.1) for _ in range(8)]
+    past, start = charge_history(starts[:3], scales[:3], rng)
+    errors = []
+    for percent, scale in zip(starts[3:], scales[3:]):
+        current, end = charging(start, percent, scale, rng)
+        for index in range(0, len(current) - 1, 30):
+            result = to_full(past + current[:index + 1], now=current[index].ts)
+            if result is not None:
+                errors.append(abs(result.seconds - (end - current[index].ts)))
+        past += current
+        start = end + 3600
+    assert len(errors) > 60
+    # the charges themselves differ by up to 10%, about 9 minutes on a full charge
+    assert median(errors) < 5 * 60 and max(errors) < 15 * 60
+
+
+def test_to_full_uses_the_current_rate_below_90_when_history_is_missing():
+    past, start = charge_history([88])
+    current = [Reading(start + i * 30, 30 + i // 2, True) for i in range(41)]       # a point a minute, from 30% to 50%
+    result = to_full(past + current, now=current[-1].ts)
+    level = smooth(current)[-1].percent
+    rate = (current[-1].ts - current[0].ts) / (level - smooth(current)[0].percent)
+    assert result.confidence == "low"
+    assert result.seconds == pytest.approx((90 - level) * rate + to_end(90), rel=0.03)
+    # with no history at all, the current rate alone is not enough for the end
+    assert to_full(current, now=current[-1].ts) is None
+
+
+def test_to_full_on_many_readings_is_fast():
+    past, start = charge_history([10] * 150)
+    current, _ = charging(start, 30)
+    samples = past + current[:200]
+    assert len(samples) > 100_000
+    began = time.perf_counter()
+    assert to_full(samples, now=samples[-1].ts) is not None
+    assert time.perf_counter() - began < 3.0

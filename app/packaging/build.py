@@ -36,7 +36,7 @@ def main():
     WORK.mkdir()
     draw_icon(WORK / "icon.ico")
     numbers = tuple(int(x) for x in (VERSION + ".0.0.0").split(".")[:4])
-    (WORK / "NovaLite.version").write_text(VERSION_FILE.format(t=numbers, d="Nova Lite Painel (nao oficial)", v=VERSION), "utf-8")
+    (WORK / "NovaLite.version").write_text(VERSION_FILE.format(t=numbers, d="Nova Lite Painel", v=VERSION), "utf-8")
     PyInstaller.__main__.run([str(ROOT / "packaging/novalite.spec"), "--noconfirm", "--distpath", str(OUT),
                               "--workpath", str(WORK)])
     folder = OUT / "NovaLite"

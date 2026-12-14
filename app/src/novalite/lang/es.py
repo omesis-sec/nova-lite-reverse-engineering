@@ -136,7 +136,6 @@ TEXTS = {
     "A permissão de administrador foi negada. Nada foi gravado.":
         "Se denegó el permiso de administrador. No se grabó nada.",
     "O processo de gravação terminou sem aviso.": "El proceso de grabación terminó sin aviso.",
-    "Nova Lite Painel (não oficial)": "Panel Nova Lite (no oficial)",
     "Apagar todo o histórico?": "¿Borrar todo el historial?",
     "As leituras da bateria serão apagadas e a estimativa de saúde recomeça do zero. Não dá para desfazer.":
         "Se borrarán las lecturas de la batería y la estimación de salud empezará de cero. No se puede deshacer.",
@@ -148,8 +147,6 @@ TEXTS = {
     "Atualizar agora": "Actualizar ahora",
     "Sair": "Salir",
     "Histórico apagado.": "Historial borrado.",
-    "O painel continua perto do relógio. Para encerrar, use Sair no menu do ícone.":
-        "El panel sigue junto al reloj. Para cerrarlo, usa Salir en el menú del icono.",
     "Exportar histórico": "Exportar historial",
     "Histórico salvo em {path} (leituras: {count})": "Historial guardado en {path} (lecturas: {count})",
     "Apagando…": "Borrando…",
@@ -170,11 +167,11 @@ TEXTS = {
         "Con el mando encendido, el panel anota una lectura cada 30 segundos.",
     "Carregando": "Cargando",
     "Carga completa": "Carga completa",
-    "Bateria baixa: {level}": "Batería baja: {level}",
     "dongle não conectado": "dongle no conectado",
     "sem resposta (controle desligado?)": "sin respuesta (¿mando apagado?)",
     "Seções": "Secciones",
     "Cerca de {time} restantes": "Quedan cerca de {time}",
+    "Carga completa em cerca de {time}": "Carga completa en cerca de {time}",
     "Cerca de {percent}% da referência, ou aproximadamente {time} de uso por carga":
         "Cerca del {percent}% de la referencia, o unas {time} de uso por carga",
     "{m} min": "{m} min",
@@ -219,8 +216,6 @@ TEXTS = {
     "Nível do aviso": "Nivel del aviso",
     "De 5% a 50%.": "Del 5% al 50%.",
     "Avisa quando a carga terminar.": "Avisa cuando termina la carga.",
-    "Controle conectado pelo dongle: {level}": "Mando conectado por el dongle: {level}",
-    "Controle conectado por Bluetooth: {level}": "Mando conectado por Bluetooth: {level}",
     "Controle desconectado": "Mando desconectado",
     "Controle conectado": "Mando conectado",
     "Avisa quando ele liga. Pelo dongle, só com o patch da bateria.":
@@ -277,8 +272,9 @@ TEXTS = {
     "Por Bluetooth, o nível vem em faixas de 10% e não entra no histórico.":
         "Por Bluetooth, el nivel llega en tramos del 10% y no entra en el historial.",
     "O controle está conectado por Bluetooth.": "El mando está conectado por Bluetooth.",
+    "Controle pelo cabo": "Mando por cable",
+    "O controle está conectado pelo cabo.": "El mando está conectado por cable.",
     "a ferramenta de gravação não respondeu": "la herramienta de grabación no respondió",
-    "Bateria quase no fim: {level}": "Batería casi agotada: {level}",
     "Ícone perto do relógio": "Icono junto al reloj",
     "Número": "Número",
     "Número mostra a porcentagem. Por Bluetooth, 60+ é de 60% a 69%.":
@@ -292,4 +288,56 @@ TEXTS = {
     "Baixar": "Descargar",
     "Não foi possível procurar atualizações. Verifique a internet e tente de novo.":
         "No se pudieron buscar actualizaciones. Comprueba la conexión a internet e inténtalo de nuevo.",
+    "Nova Lite Painel": "Panel Nova Lite",
+    "Pelo dongle · {level}": "Por el dongle · {level}",
+    "Por Bluetooth · {level}": "Por Bluetooth · {level}",
+    "Pelo dongle · estava com {level}": "Por el dongle · tenía {level}",
+    "Por Bluetooth · estava com {level}": "Por Bluetooth · tenía {level}",
+    "Bateria quase no fim": "Batería casi agotada",
+    "{level} restantes": "Quedan {level}",
+    "{level} restantes. Carregue o controle.": "Quedan {level}. Carga el mando.",
+    "Já pode tirar o cabo.": "Ya puedes desconectar el cable.",
+    "O painel continua aberto": "El panel sigue abierto",
+    "Ele fica perto do relógio. Para encerrar, use Sair no menu do ícone.":
+        "Se queda junto al reloj. Para cerrarlo, usa Salir en el menú del icono.",
+    "Registro de erros": "Registro de errores",
+    "Para relatar um problema, envie o arquivo {file} desta pasta.":
+        "Para informar de un problema, envía el archivo {file} de esta carpeta.",
+    "Pelo cabo, o painel não lê a bateria.": "Por cable, el panel no lee la batería.",
+    "pelo cabo, sem a bateria": "por cable, sin la batería",
+    "Dongle: controle desligado": "Dongle: mando apagado",
+    "Ajustes do controle": "Ajustes del mando",
+    "Os ajustes aparecem com o controle ligado ao PC por um cabo de dados.":
+        "Los ajustes aparecen con el mando conectado al PC con un cable de datos.",
+    "Zona morta: até a interna, o movimento do analógico é ignorado; com a externa, ele chega ao máximo antes da borda.":
+        "Zona muerta: hasta la interna, el movimiento del stick se ignora; con la externa, llega al máximo antes del borde.",
+    "{stick}: zona morta interna": "{stick}: zona muerta interna",
+    "{stick}: zona morta externa": "{stick}: zona muerta externa",
+    "Interna": "Interna",
+    "Externa": "Externa",
+    "Turbo no {button}": "Turbo en {button}",
+    "Turbo": "Turbo",
+    "O atalho M + botão continua ligando e desligando o turbo no controle.":
+        "El atajo M + botón sigue activando y desactivando el turbo en el mando.",
+    "Aplicar": "Aplicar",
+    "Desfazer": "Deshacer",
+    "Salvar": "Guardar",
+    "Salvar no controle": "Guardar en el mando",
+    "Aplicar muda o controle na hora: teste os analógicos acima. Desfazer volta ao que ele tinha quando o cabo foi ligado. Segurar HOME + START no controle volta aos ajustes de fábrica.":
+        "Aplicar cambia el mando al instante: prueba los sticks de arriba. Deshacer vuelve a lo que tenía al conectar el cable. Mantener HOME + START en el mando vuelve a los ajustes de fábrica.",
+    "Sem salvar, o controle pode voltar ao que era quando desligar, ou guardar a mudança mesmo assim.":
+        "Sin guardar, el mando puede volver a como estaba al apagarse, o conservar el cambio de todos modos.",
+    "Lendo os ajustes do controle…": "Leyendo los ajustes del mando…",
+    "Não foi possível ler os ajustes do controle.": "No se pudieron leer los ajustes del mando.",
+    "Aplicado. Para guardar de vez, salve no controle.": "Aplicado. Para conservarlo, guárdalo en el mando.",
+    "O controle voltou ao que tinha quando o cabo foi ligado.": "El mando volvió a lo que tenía al conectar el cable.",
+    "O controle não ficou com o que foi enviado. Os valores abaixo são os que ele tem agora.":
+        "El mando no se quedó con lo enviado. Los valores de abajo son los que tiene ahora.",
+    "O controle não respondeu. Confira o cabo e tente de novo.":
+        "El mando no respondió. Revisa el cable y vuelve a intentarlo.",
+    "Salvo no controle.": "Guardado en el mando.",
+    "O controle não confirmou. Confira o cabo e tente de novo.":
+        "El mando no lo confirmó. Revisa el cable y vuelve a intentarlo.",
+    "Enviando ao controle…": "Enviando al mando…",
+    "Salvando…": "Guardando…",
 }

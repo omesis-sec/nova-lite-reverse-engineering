@@ -1,6 +1,7 @@
 from PySide6.QtCore import QObject, QThread, QTimer, Signal, Slot, Qt
 
 from novalite.device import dongle, link
+from novalite.log import failures
 
 BLUETOOTH_MS = 3000     # listening costs nothing, and Windows is slow to notice that the controller is gone
 DONGLE_MS = 2000        # a dongle with the patch: its USB side does not change when only the controller turns off
@@ -68,9 +69,12 @@ class _Worker(QObject):
 
     def _look(self):
         try:
-            return self.present()
+            seen = self.present()
         except Exception:
+            failures.failed("Looking for devices")
             return None
+        failures.worked("Looking for devices")
+        return seen
 
     @Slot()
     def watch(self):
@@ -85,7 +89,10 @@ class _Worker(QObject):
         try:
             result = self.reader()
         except Exception:
+            failures.failed("Reading the status")
             result = dongle.Status(False)
+        else:
+            failures.worked("Reading the status")
         self.status.emit(result)
         answered = getattr(result, "battery", None) is not None
         if self.answered and not answered:

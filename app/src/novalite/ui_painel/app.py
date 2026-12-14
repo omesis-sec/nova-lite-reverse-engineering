@@ -1,5 +1,6 @@
 """Panel window, tray icon and program entry."""
 import csv
+import logging
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -9,7 +10,7 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QMainWindow, QMenu, QStackedWidget, QSystemTrayIcon,
                                QVBoxLayout, QWidget)
 
-from novalite import VERSION
+from novalite import VERSION, log
 from novalite.battery.store import Store
 from novalite.device import dongle
 from novalite.device.pads import Pads
@@ -19,9 +20,10 @@ from novalite.ui.controls import Layer
 from novalite.ui.tokens import Size
 from novalite.ui_instalador.app import Installer, StatusThread
 
-from .controller import Controller
-from .icons import battery_icon, number_icon, tooltip
+from .controller import ON_BLUETOOTH, ON_DONGLE, PANEL, Controller, Notice
+from .icons import battery_icon, notice_icon, number_icon, tooltip
 from .nav import Sidebar
+from .pages.adjust import Adjuster
 from .pages.battery import BatteryPage
 from .pages.device import DevicePage
 from .pages.settings import SettingsPage, Startup
@@ -30,23 +32,33 @@ from .poller import Poller
 from .single import Listener, may_start
 from .updates import Updates
 
-TITLE = mark("Nova Lite Painel (não oficial)")
+TITLE = mark("Nova Lite Painel")
+
+
+def controller_off(status):
+    """Whether the dongle is known to be without its controller: waiting for it, or with the patch and no battery."""
+    return status.battery is None and (status.patch != dongle.ORIGINAL or (status.vid, status.pid) == dongle.WAITING)
+
+events = logging.getLogger(__name__)
 
 
 class Window(QMainWindow):
-    def __init__(self, directory, reader=None, xinput_api=None, startup=None, updates=None):
+    def __init__(self, directory, reader=None, xinput_api=None, startup=None, updates=None, adjuster=None):
+        """adjuster: the controller's settings by cable (pages.adjust.Adjuster)."""
         super().__init__()
         self.setMinimumSize(540, 480)
         self.resize(1200, 760)
-        directory = Path(directory)
+        self.directory = directory = Path(directory)
         directory.mkdir(parents=True, exist_ok=True)
         self.settings = prefs.load(directory)
         prefs.apply(self.settings)
         self.controller = Controller(directory / "history.db")
         self.poller = Poller(reader)
         self.status, self.exiting, self._clearing = None, False, False
+        self._logged = {}          # what the log last said about the dongle and the controller
         self._xinput, self._startup, self._history = xinput_api or Pads(), startup or Startup(), None
         self.updates = updates or Updates()
+        self.adjuster = adjuster or Adjuster()          # outside the pages: what it read survives a change of language
         self.nav = self.installer = None
         self.tray, self.menu, self._actions = QSystemTrayIcon(self), QMenu(), []
         self.menu.setWindowFlags(self.menu.windowFlags() | Qt.WindowType.FramelessWindowHint
@@ -73,10 +85,10 @@ class Window(QMainWindow):
         """Everything with text in it. Runs again when the language changes."""
         self.setWindowTitle(tr(TITLE))
         self.battery = BatteryPage(self.open_installer)
-        self.tester = TesterPage(self._xinput)
+        self.tester = TesterPage(self._xinput, self.adjuster)
         self.device = DevicePage(self.poller.refresh, self.open_installer)
         self.preferences = SettingsPage(self.settings, self.controller.alerts, self._startup, self.updates,
-                                        self.export_history, self.clear_history)
+                                        self.export_history, self.clear_history, self.directory)
         self.preferences.language_changed.connect(lambda: QTimer.singleShot(0, self._rebuild))
         self.preferences.icon_changed.connect(self._show_tray)
         self.preferences.alerts_changed.connect(self.battery.set_threshold)
@@ -129,7 +141,8 @@ class Window(QMainWindow):
         status = self.status or dongle.Status(False)
         draw = number_icon if status.battery and self.settings.value("tray_number", False, type=bool) else battery_icon
         self.tray.setIcon(draw(status.battery, theme.taskbar_is_light()))
-        self.tray.setToolTip(tooltip(status, self._history[1] if self._history else None))
+        estimate, charge = (self._history[1], self._history[3]) if self._history else (None, None)
+        self.tray.setToolTip(tooltip(status, estimate, charge))
 
     def set_status(self, status):
         """None: not known yet."""
@@ -137,25 +150,57 @@ class Window(QMainWindow):
         self.battery.set_status(status)
         self.device.set_status(status)
         self.tester.set_dongle(bool(status and status.connected))
+        self.adjuster.set_cable(bool(status and status.cable))
         on = bool(status and status.connected)
         wireless = bool(status and status.bluetooth)
+        cable = bool(status and status.cable and status.battery is None)      # a battery came through a dongle
         self.sidebar.connection.set(tr("Procurando o dongle…") if status is None else tr("Controle por Bluetooth") if wireless else
-                                    tr("Dongle conectado") if on else tr("Dongle não conectado"), on or wireless)
+                                    tr("Controle pelo cabo") if cable else
+                                    tr("Dongle: controle desligado") if on and controller_off(status) else
+                                    tr("Dongle conectado") if on else tr("Dongle não conectado"), on or wireless or cable)
         self._show_tray()
+        self._log_connection(status)
 
-    def _set_history(self, readings, estimate, health):
-        self._history = (readings, estimate, health)
-        self.battery.set_history(readings, estimate, health)
+    def _log_connection(self, status):
+        """One line when the dongle comes or goes and when the controller connects or disconnects; nothing per reading."""
+        if status is None:
+            return
+        plugged = (status.vid, status.pid) if status.connected else None
+        if plugged != self._logged.get("dongle"):       # its USB identity changes when it finds or loses the controller
+            self._logged["dongle"] = plugged
+            if plugged:
+                known = f", firmware V{status.identity.version}, patch {status.patch}" if status.identity else ""
+                events.info("Dongle connected (%04X:%04X%s)", status.vid or 0, status.pid or 0, known)
+            else:
+                events.info("Dongle removed")
+        if status.cable != self._logged.get("cable", False):
+            self._logged["cable"] = status.cable
+            events.info("Controller by cable %s", "plugged in" if status.cable else "removed")
+        # The same reckoning as the connection notices, which waits out a reading that fails or a dongle changing identity.
+        state, before = self.controller.alerts.presence.state, self._logged.get("controller")
+        if state is None or state == before:
+            return
+        self._logged["controller"] = state
+        if state in (ON_DONGLE, ON_BLUETOOTH):
+            events.info("Controller connected %s", "by Bluetooth" if state == ON_BLUETOOTH else "through the dongle")
+        elif before in (ON_DONGLE, ON_BLUETOOTH):
+            events.info("Controller disconnected")
+
+    def _set_history(self, readings, estimate, health, charge):
+        self._history = (readings, estimate, health, charge)
+        self.battery.set_history(readings, estimate, health, charge)
         self._show_tray()
         if self._clearing and not readings:
             self._clearing = False
             self.preferences.history_status.set("success", tr("Histórico apagado."))
 
-    def _notify(self, message):
-        self.tray.showMessage("Nova Lite", message)
+    def _notify(self, notice):
+        """A notification of Windows. Its header is the description of the exe ("Python" when run from the code)."""
+        self.tray.showMessage(notice.title, notice.body, notice_icon(notice))
 
     def open_installer(self, patch=False):
         if self.installer is None:
+            events.info("Installer opened%s", " with the patch chosen" if patch else "")
             self.installer = Installer(self, patch)
             self.installer.setWindowModality(Qt.WindowModality.WindowModal)
             self.installer.finished.connect(lambda _: QTimer.singleShot(0, self._installer_closed))
@@ -165,6 +210,7 @@ class Window(QMainWindow):
 
     def _installer_closed(self):
         if self.installer:
+            events.info("Installer closed")
             self.installer.deleteLater()
             self.installer = None
             self.poller.refresh()
@@ -197,7 +243,8 @@ class Window(QMainWindow):
         self.hide()
         if not self.settings.value("tray_notice", False, type=bool):
             self.settings.setValue("tray_notice", True)
-            self._notify(tr("O painel continua perto do relógio. Para encerrar, use Sair no menu do ícone."))
+            self._notify(Notice(PANEL, tr("O painel continua aberto"),
+                                tr("Ele fica perto do relógio. Para encerrar, use Sair no menu do ícone.")))
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -259,6 +306,7 @@ class Window(QMainWindow):
         if self.exiting:
             return
         self.exiting = True
+        events.info("Panel closing")
         if self.installer:
             self.installer.done(0)
         for thread in StatusThread.leaving:
@@ -267,6 +315,7 @@ class Window(QMainWindow):
         self.tray.hide()
         self.close()
         self.poller.close()
+        self.adjuster.close()
         self.controller.close()
         QApplication.instance().quit()
 
@@ -280,6 +329,7 @@ def main(argv=None):
     app.setQuitOnLastWindowClosed(False)
     if not may_start(VERSION):
         return 0
+    log.setup(prefs.folder(), VERSION)
     Startup().follow()
     window = Window(prefs.folder())
 
@@ -287,10 +337,15 @@ def main(argv=None):
         """By another version of the panel."""
         if window.installer:        # perhaps writing the firmware
             return False
+        events.info("Replaced by another version of the panel")
         QTimer.singleShot(100, window.shutdown)         # after the answer is sent
         return True
     _listener = Listener(VERSION, window.show_window, replaced)
     if "--tray" not in args:
         window.show()
+    else:
+        events.info("Started in the tray")
     app.aboutToQuit.connect(window.shutdown)
-    return app.exec()
+    code = app.exec()
+    log.close()
+    return code
