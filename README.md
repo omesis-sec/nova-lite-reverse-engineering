@@ -29,7 +29,9 @@ run `NovaLite.exe`. There is nothing else to install.
   warnings.
 - Tells you when the controller connects or disconnects.
 - Tests the buttons, sticks, triggers and vibration.
-- With the controller plugged in by cable, sets the stick dead zones and the turbo of each button.
+- With the controller plugged in by cable, shows the battery while it charges and sets the stick and trigger dead zones and the
+  turbo of each button.
+- Shows the version of the dongle and the controller and the patches the app wrote.
 - Installs GameSir's official firmware on the dongle and the controller, with the patches below if you want them.
 
 ### Patches
@@ -40,10 +42,10 @@ without it.
 
 | Patch | Device | What changes | Tested on the device |
 |---|---|---|---|
-| Battery | Dongle | The dongle reports the controller's battery to the PC. Without it, the app shows the battery only with the controller on Bluetooth, in 10% steps. | Yes |
+| Battery | Dongle | The dongle reports the controller's battery to the PC. Without it, the app shows the battery only with the controller by cable, or on Bluetooth in 10% steps. | Yes |
 | Block the turbo shortcut | Controller | M + button no longer turns the turbo on by accident. The turbo stays in the app, by cable. | Yes |
-| LED: stepped alerts | Controller | The LED keeps the mode color and blinks to warn of a low battery, more often as it drops: every 10 s at 25%, 7 s at 15% and 4 s at 5%. | Written; the LED has not been watched yet |
-| LED: color by battery | Controller | The LED color shows the level: green, yellow, orange and red, with the same alerts. | Written; the LED has not been watched yet |
+| LED: stepped alerts | Controller | The LED keeps the mode color and blinks twice to warn of the battery: once at 50%, then every 5 min from 25% and every 90 s from 10%. | No |
+| LED: color by battery | Controller | The LED color shows the level and changes little by little, from green to yellow and red. It only blinks at 10% or less, every 90 s. | Written; the previous version was watched following the battery |
 
 The two LED modes do not go together; either one works with the turbo block. No patch changes the shutdown that protects the
 battery when it runs out.

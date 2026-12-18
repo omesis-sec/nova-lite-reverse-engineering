@@ -28,7 +28,9 @@ o `NovaLite.exe`. Não é preciso instalar mais nada.
 - Mostra a bateria do controle perto do relógio, com histórico, tempo restante, tempo até a carga completa e aviso de bateria baixa.
 - Avisa quando o controle conecta ou desconecta.
 - Testa os botões, os analógicos, os gatilhos e a vibração.
-- Com o controle no cabo, ajusta a zona morta dos analógicos e o turbo de cada botão.
+- Com o controle no cabo, mostra a bateria enquanto ele carrega e ajusta a zona morta dos analógicos e dos gatilhos e o turbo de
+  cada botão.
+- Mostra a versão do dongle e do controle e os patches que o app gravou.
 - Instala o firmware oficial da GameSir no dongle e no controle, com os patches abaixo, se você quiser.
 
 ### Patches
@@ -38,10 +40,10 @@ o firmware nem a ferramenta de gravação ficam neste repositório. Para tirar u
 
 | Patch | Aparelho | O que muda | Testado no aparelho |
 |---|---|---|---|
-| Bateria | Dongle | O dongle passa a informar a bateria do controle ao PC. Sem ele, o app mostra a bateria só com o controle por Bluetooth, em faixas de 10%. | Sim |
+| Bateria | Dongle | O dongle passa a informar a bateria do controle ao PC. Sem ele, o app mostra a bateria só com o controle no cabo, ou por Bluetooth em faixas de 10%. | Sim |
 | Bloquear o atalho do turbo | Controle | M + botão não liga mais o turbo por engano. O turbo continua no app, pelo cabo. | Sim |
-| LED: alertas em degraus | Controle | O LED fica na cor do modo e pisca para avisar a bateria baixa, mais vezes conforme ela cai: a cada 10 s com 25%, 7 s com 15% e 4 s com 5%. | Gravado; o LED ainda não foi observado |
-| LED: cor pela bateria | Controle | A cor do LED mostra o nível: verde, amarelo, laranja e vermelho, com os mesmos avisos. | Gravado; o LED ainda não foi observado |
+| LED: alertas em degraus | Controle | O LED fica na cor do modo e pisca duas vezes para avisar a bateria: uma única vez com 50%, depois a cada 5 min a partir de 25% e a cada 90 s a partir de 10%. | Não |
+| LED: cor pela bateria | Controle | A cor do LED mostra o nível e muda aos poucos, de verde para amarelo e vermelho. Só pisca com 10% ou menos, a cada 90 s. | Gravado; a versão anterior foi observada seguindo a bateria |
 
 Os dois modos de LED não vão juntos; qualquer um combina com o bloqueio do turbo. Nenhum patch muda o desligamento que protege a
 bateria quando ela acaba.
