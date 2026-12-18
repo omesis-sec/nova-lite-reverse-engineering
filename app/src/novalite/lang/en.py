@@ -28,23 +28,23 @@ TEXTS = {
         "V70 firmware without the turbo shortcuts (M + button and M twice). Turbo is still set in the Controller tab, by cable.",
     "Firmware oficial V70": "Official V70 firmware",
     "Patch do LED: alertas em degraus": "LED patch: stepped alerts",
-    "Firmware V70 com o aviso de bateria fraca em degraus: mais frequente conforme a bateria cai.":
-        "V70 firmware with a stepped low battery alert: more frequent as the battery drops.",
+    "Firmware V70 com o aviso de bateria fraca: uma vez em 50%, a cada 5 min a partir de 25% e a cada 90 s a partir de 10%.":
+        "V70 firmware with the low battery alert: once at 50%, every 5 min from 25% and every 90 s from 10%.",
     "Patch do LED: cor pela bateria": "LED patch: color by battery",
-    "Firmware V70 com a cor do LED pelo nível da bateria e o aviso de bateria fraca em degraus.":
-        "V70 firmware with the LED color by battery level and the stepped low battery alert.",
+    "Firmware V70 com a cor do LED pelo nível da bateria, mudando aos poucos, e o aviso só com 10% ou menos.":
+        "V70 firmware with the LED color by battery level, changing little by little, and the alert only at 10% or less.",
     "Patch do turbo e do LED: alertas em degraus": "Turbo and LED patch: stepped alerts",
-    "Firmware V70 sem os atalhos do turbo e com o aviso de bateria fraca em degraus.":
-        "V70 firmware without the turbo shortcuts and with the stepped low battery alert.",
+    "Firmware V70 sem os atalhos do turbo e com o aviso de bateria fraca: uma vez em 50%, a cada 5 min a partir de 25% e a cada 90 s a partir de 10%.":
+        "V70 firmware without the turbo shortcuts and with the low battery alert: once at 50%, every 5 min from 25% and every 90 s from 10%.",
     "Patch do turbo e do LED: cor pela bateria": "Turbo and LED patch: color by battery",
-    "Firmware V70 sem os atalhos do turbo, com a cor do LED pelo nível da bateria e o aviso em degraus.":
-        "V70 firmware without the turbo shortcuts, with the LED color by battery level and the stepped alert.",
+    "Firmware V70 sem os atalhos do turbo, com a cor do LED pelo nível da bateria e o aviso só com 10% ou menos.":
+        "V70 firmware without the turbo shortcuts, with the LED color by battery level and the alert only at 10% or less.",
     "Alertas em degraus": "Stepped alerts",
-    "O LED fica na cor do modo. Com 25% de bateria ou menos, ele pisca duas vezes a cada 10 s; com 15% ou menos, a cada 7 s; com 5% ou menos, a cada 4 s.":
-        "The LED keeps the mode color. At 25% battery or less, it blinks twice every 10 s; at 15% or less, every 7 s; at 5% or less, every 4 s.",
+    "O LED fica na cor do modo. Quando a bateria chega a 50%, ele pisca duas vezes, uma única vez. A partir de 25%, pisca a cada 5 min, e a partir de 10%, a cada 90 s.":
+        "The LED keeps the mode color. When the battery reaches 50%, it blinks twice, only once. From 25%, it blinks every 5 min, and from 10%, every 90 s.",
     "Cor pela bateria": "Color by battery",
-    "A cor do LED mostra a bateria no lugar da cor do modo: verde acima de 50%, amarelo até 50%, laranja até 25% e vermelho até 10%. Os avisos são os mesmos dos alertas em degraus.":
-        "The LED color shows the battery instead of the mode color: green above 50%, yellow up to 50%, orange up to 25% and red up to 10%. The alerts are the same as the stepped alerts.",
+    "A cor do LED mostra a bateria no lugar da cor do modo e muda aos poucos: verde com a bateria cheia, amarelo perto da metade e vermelho no fim. Ela só volta ao verde depois de carregar. Com 10% ou menos, o LED pisca duas vezes a cada 90 s.":
+        "The LED color shows the battery instead of the mode color and changes little by little: green when full, yellow around half and red near the end. It only goes back to green after charging. At 10% or less, the LED blinks twice every 90 s.",
     "O servidor enviou um arquivo inesperado.": "The server sent an unexpected file.",
     "O arquivo baixado não é o esperado e foi descartado.":
         "The downloaded file is not the expected one and was discarded.",
@@ -120,8 +120,6 @@ TEXTS = {
         "Dongle not connected. You can prepare the files anyway.",
     "Dongle conectado: {about}": "Dongle connected: {about}",
     "O patch de bateria será removido": "The battery patch will be removed",
-    "Para continuar vendo a bateria no painel, ative o patch no rodapé.":
-        "To keep seeing the battery in the panel, turn on the patch at the bottom.",
     "A versão conhecida de {file} não está nessa pasta.": "The known version of {file} is not in that folder.",
     "Salvar firmware": "Save firmware",
     "Desconecte o dongle do computador.": "Unplug the dongle from the computer.",
@@ -137,10 +135,6 @@ TEXTS = {
     "Avançar": "Next",
     "Concluir": "Finish",
     "Fechar": "Close",
-    "Sem patch": "No patch",
-    "Patch de bateria: ativado": "Battery patch: on",
-    "Patch de bateria: desativado": "Battery patch: off",
-    "Com o patch de bateria": "With the battery patch",
     "Baixando o firmware da GameSir…": "Downloading the firmware from GameSir…",
     "Baixando a ferramenta de gravação da GameSir…": "Downloading the flashing tool from GameSir…",
     "Salvo em {path}": "Saved to {path}",
@@ -297,8 +291,6 @@ TEXTS = {
     "Escolha o firmware": "Choose the firmware",
     "Dongle conectado. Ligue o controle para ver a versão.":
         "Dongle connected. Turn on the controller to see the version.",
-    "Instale o firmware oficial, com ou sem o patch de bateria.":
-        "Install the official firmware, with or without the battery patch.",
     "Conecte o dongle USB ao computador.": "Plug the USB dongle into the computer.",
     "Ligue o controle para ler os dados do dongle.": "Turn on the controller to read the dongle's details.",
     "Ligue o controle para ver a bateria.": "Turn on the controller to see the battery.",
@@ -313,9 +305,7 @@ TEXTS = {
     "Controle por Bluetooth": "Controller by Bluetooth",
     "Por Bluetooth, o nível vem em faixas de 10% e não entra no histórico.":
         "By Bluetooth, the level comes in 10% ranges and is not added to the history.",
-    "O controle está conectado por Bluetooth.": "The controller is connected by Bluetooth.",
     "Controle pelo cabo": "Controller by cable",
-    "O controle está conectado pelo cabo.": "The controller is connected by cable.",
     "a ferramenta de gravação não respondeu": "the writing tool did not respond",
     "Ícone perto do relógio": "Icon near the clock",
     "Número": "Number",
@@ -345,10 +335,22 @@ TEXTS = {
     "O painel continua aberto": "The panel is still running",
     "Ele fica perto do relógio. Para encerrar, use Sair no menu do ícone.":
         "It stays near the clock. To quit, use Exit in the icon's menu.",
+    "Fechar o painel?": "Close the panel?",
+    "Em segundo plano, ele fica perto do relógio e continua avisando sobre a bateria.":
+        "In the background, it stays near the clock and keeps sending the battery alerts.",
+    "Continuar em segundo plano": "Keep running in the background",
+    "Não perguntar de novo": "Don't ask again",
+    "Ao fechar a janela": "When closing the window",
+    "Perguntar": "Ask",
+    "Segundo plano": "Background",
+    "Em segundo plano, ele fica perto do relógio, como ao minimizar.":
+        "In the background, it stays near the clock, as when minimized.",
     "Registro de erros": "Error log",
     "Para relatar um problema, envie o arquivo {file} desta pasta.":
         "To report a problem, send the {file} file from this folder.",
-    "Pelo cabo, o painel não lê a bateria.": "By cable, the panel does not read the battery.",
+    "Como é calculado": "How it is calculated",
+    "O tempo restante soma, faixa a faixa de 10%, a mediana do tempo que cada uma levou nas descargas anteriores, só com o controle ligado. Sem histórico, usa o ritmo atual (estimativa inicial). O tempo até a carga completa faz o mesmo com as cargas e só aparece depois de uma carga completa registrada.":
+        "The time left adds up, 10% at a time, the median time each band took in earlier discharges, counting only while the controller was on. Without history, it uses the current pace (initial estimate). The time to a full charge does the same with charges and only appears after a full charge has been recorded.",
     "pelo cabo, sem a bateria": "by cable, no battery reading",
     "Dongle: controle desligado": "Dongle: controller off",
     "Ajustes do controle": "Controller settings",
@@ -356,6 +358,10 @@ TEXTS = {
         "The settings appear when the controller is connected to the PC with a data cable.",
     "Zona morta: até a interna, o movimento do analógico é ignorado; com a externa, ele chega ao máximo antes da borda.":
         "Dead zone: up to the inner one, stick movement is ignored; with the outer one, the stick reaches full scale before the edge.",
+    "Analógicos": "Sticks",
+    "Gatilhos": "Triggers",
+    "Até a interna, o gatilho não reage; com a externa, ele chega ao máximo antes do fim do curso.":
+        "Up to the inner one, the trigger does not respond; with the outer one, it reaches full scale before the end of its travel.",
     "{stick}: zona morta interna": "{stick}: inner dead zone",
     "{stick}: zona morta externa": "{stick}: outer dead zone",
     "Interna": "Inner",
@@ -366,8 +372,8 @@ TEXTS = {
     "Desfazer": "Undo",
     "Salvar": "Save",
     "Salvar no controle": "Save on the controller",
-    "Aplicar muda o controle na hora: teste os analógicos acima. Desfazer volta ao que ele tinha quando o cabo foi ligado. Segurar HOME + START no controle volta aos ajustes de fábrica.":
-        "Apply changes the controller at once: try the sticks above. Undo goes back to what it had when the cable was plugged in. Holding HOME + START on the controller goes back to the factory settings.",
+    "Aplicar muda o controle na hora: teste os analógicos e os gatilhos acima. Desfazer volta ao que ele tinha quando o cabo foi ligado. Segurar HOME + START no controle volta aos ajustes de fábrica.":
+        "Apply changes the controller at once: try the sticks and triggers above. Undo goes back to what it had when the cable was plugged in. Holding HOME + START on the controller goes back to the factory settings.",
     "Sem salvar, o controle pode voltar ao que era quando desligar, ou guardar a mudança mesmo assim.":
         "Without saving, the controller may go back to how it was when it turns off, or keep the change anyway.",
     "Lendo os ajustes do controle…": "Reading the controller settings…",
@@ -409,9 +415,6 @@ TEXTS = {
     "Firmware oficial V70 conferido.": "Official V70 firmware checked.",
     "Firmware original V70 reconhecido.": "Original V70 firmware recognized.",
     "Gravar no controle": "Write to the controller",
-    "LED": "LED",
-    "LED: {mode}": "LED: {mode}",
-    "LED original": "Original LED",
     "Nada é gravado no controle nesta etapa.": "Nothing is written to the controller in this step.",
     "No firmware oficial, o atalho M + botão também liga e desliga o turbo.":
         "With the official firmware, the M + button shortcut also turns turbo on and off.",
@@ -424,8 +427,6 @@ TEXTS = {
         "The controller reports {version} ({name}), not the V70 that was written. Write it again.",
     "O controle reinicia sozinho depois da gravação. Deixe o cabo conectado; se ele não aparecer em alguns segundos, ligue-o pelo botão HOME.":
         "The controller restarts by itself after the write. Leave the cable plugged in; if it does not show up within a few seconds, turn it on with the HOME button.",
-    "Patches: desativados": "Patches: off",
-    "Patches: {names}": "Patches: {names}",
     "Procurando o controle pelo cabo…": "Looking for the controller by cable…",
     "Segure M + B + X (o M fica abaixo do direcional) e conecte o cabo direto numa porta USB do computador, sem hub.":
         "Hold M + B + X (M is below the D-pad) and plug the cable straight into a USB port of the computer, without a hub.",
@@ -442,4 +443,48 @@ TEXTS = {
         "The controller is already in update mode, and its version was not checked first. Nothing will be written. To leave this mode, hold HOME for about 10 seconds; then turn it on normally by cable and come back to this step.",
     "O controle não respondeu pelo cabo. Nada será gravado. Conecte-o ligado, com um cabo de dados, direto no computador.":
         "The controller did not answer by cable. Nothing will be written. Connect it switched on, with a data cable, straight to the computer.",
+    "Esta escolha já foi gravada por este app no controle em {date}. Você pode gravar de novo, se quiser.":
+        "This app already wrote this choice to the controller on {date}. You can write it again if you want.",
+    "Esta escolha já foi gravada por este app no dongle em {date}. Você pode gravar de novo, se quiser.":
+        "This app already wrote this choice to the dongle on {date}. You can write it again if you want.",
+    "LED da 0.6.0: alertas em degraus": "LED from 0.6.0: stepped alerts",
+    "LED da 0.6.0: cor pela bateria": "LED from 0.6.0: color by battery",
+    "Patch do turbo e LED da 0.6.0: alertas em degraus": "Turbo patch and LED from 0.6.0: stepped alerts",
+    "Patch do turbo e LED da 0.6.0: cor pela bateria": "Turbo patch and LED from 0.6.0: color by battery",
+    "LED pela bateria": "LED by battery",
+    "O LED fica como no firmware oficial.": "The LED stays as in the official firmware.",
+    "O dongle já está com o firmware oficial V16. Você pode gravar de novo, se quiser.":
+        "The dongle already has the official V16 firmware. You can write it again if you want.",
+    "O dongle já está com o patch de bateria. Você pode gravar de novo, se quiser.":
+        "The dongle already has the battery patch. You can write it again if you want.",
+    "Original": "Original",
+    "Para continuar vendo a bateria no painel, ative o patch de bateria acima.":
+        "To keep seeing the battery in the panel, turn on the battery patch above.",
+    "Patches": "Patches",
+    "Será gravado": "Will be written",
+    "Tira os atalhos do turbo (M + botão e M duas vezes). O turbo continua na aba Controle, pelo cabo.":
+        "Removes the turbo shortcuts (M + button and M twice). Turbo is still set in the Controller tab, by cable.",
+    "Versão": "Version",
+    "Procurando o controle…": "Looking for the controller…",
+    "Controle conectado pelo cabo": "Controller connected by cable",
+    "Controle conectado pelo dongle": "Controller connected through the dongle",
+    "Controle conectado por Bluetooth": "Controller connected by Bluetooth",
+    "Controle não conectado": "Controller not connected",
+    "Para ler a versão, conecte o controle ao computador pelo cabo USB.": "To read its version, connect the controller to the computer with the USB cable.",
+    "Não informada": "Not reported",
+    "O controle não respondeu. Clique em Atualizar para perguntar de novo.": "The controller did not answer. Click Refresh to ask again.",
+    "Lendo…": "Reading…",
+    "Gravada por este app em {date}. Conecte o cabo para ler a versão do controle.": "Written by this app on {date}. Connect the cable to read the controller's version.",
+    "Não lida": "Not read",
+    "Não informados": "Not reported",
+    "Este app ainda não gravou o controle neste computador. O controle não informa os patches.": "This app has not written the controller on this computer yet. The controller does not report its patches.",
+    "Desconhecidos": "Unknown",
+    "Nenhum (firmware oficial)": "None (official firmware)",
+    "Gravado por este app em {date}. O controle não informa os patches.": "Written by this app on {date}. The controller does not report its patches.",
+    "Última gravação por este app": "Last written by this app",
+    "Nenhuma neste computador": "None on this computer",
+    "Imagem desconhecida": "Unknown image",
+    "Em {date}, às {time}.": "On {date}, at {time}.",
+    "Firmware oficial V16, com ou sem o patch de bateria.": "Official V16 firmware, with or without the battery patch.",
+    "Firmware oficial V70, com ou sem os patches do turbo e do LED.": "Official V70 firmware, with or without the turbo and LED patches.",
 }

@@ -11,16 +11,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QSettings, Qt, QThread, QTimer, QUrl, Signal
-from PySide6.QtGui import QActionGroup, QDesktopServices
-from PySide6.QtWidgets import (QAbstractButton, QFileDialog, QHBoxLayout, QLineEdit, QMenu, QVBoxLayout, QWidget,
-                               QWizard, QWizardPage)
+from PySide6.QtGui import QDesktopServices, QGuiApplication
+from PySide6.QtWidgets import (QAbstractButton, QFileDialog, QFrame, QHBoxLayout, QLineEdit, QScrollArea, QVBoxLayout,
+                               QWidget, QWizard, QWizardPage)
 
 from ..device import a5, dongle, hid, jl_dll, profile, uboot
-from ..firmware import builder, catalog, download, flash
+from ..firmware import builder, catalog, download, flash, history
 from ..firmware.ufw import UfwError
 from ..i18n import mark, tr
 from ..ui import dialogs, theme
-from ..ui.controls import Banner, Button, CheckBox, Option, ProgressBar, Segmented, Status, Text
+from ..ui.controls import Banner, Button, CheckBox, Option, ProgressBar, Row, Segmented, Status, Switch, Text, show_if
 from ..ui.tokens import Space
 from .steps import Instructions, StatusList, Steps
 from .worker import Cancelled, ElevatedJob
@@ -31,6 +31,8 @@ DONGLE, CONTROLLER = catalog.DONGLE, catalog.CONTROLLER
 ORIGINAL = {DONGLE: catalog.ORIGINAL_V16, CONTROLLER: catalog.ORIGINAL_V70}
 # What the V70 answers to E2: 0x70 and its name cut to nine letters (re/instalador_controle/t80b_resultado.md, 3.2).
 CONTROLLER_VERSION, CONTROLLER_NAME = 70, "ZJ-T4N_LI"
+DONGLE_VERSION = 16
+HEIGHT = 720         # of the window, when the screen has the room: the first page fits without scrolling
 
 
 def is_v70(identity):
@@ -86,11 +88,26 @@ class FilePicker(QWidget):
 
 
 class Page(QWizardPage):
-    """A page with a title, an optional introduction and a vertical layout."""
+    """A page with a title, an optional introduction and a vertical layout. With `scroll`, the layout scrolls when the
+    window is too short for it."""
 
-    def __init__(self, title="", intro=""):
+    def __init__(self, title="", intro="", scroll=False):
         super().__init__()
         self.box = QVBoxLayout(self)
+        if scroll:
+            self.box.setContentsMargins(0, 0, 0, 0)
+            area = QScrollArea()
+            area.setWidgetResizable(True)
+            area.setFrameShape(QFrame.Shape.NoFrame)
+            area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            area.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            area.viewport().setAutoFillBackground(False)
+            inside = QWidget()
+            inside.setObjectName("scrolled")
+            inside.setAutoFillBackground(False)
+            area.setWidget(inside)
+            self.box.addWidget(area)
+            self.box = QVBoxLayout(inside)
         self.box.setContentsMargins(Space.XXL, Space.XL, Space.XXL, Space.L)
         self.box.setSpacing(Space.M)
         self.title_, self.intro = Text("", "title"), Text("", tone=2)
@@ -128,8 +145,8 @@ class StatusThread(QThread):
 class WatchPage(Page):
     """A page that asks the chosen device about itself, now and then, while it is the current one."""
 
-    def __init__(self, read, read_controller, *texts):
-        super().__init__(*texts)
+    def __init__(self, read, read_controller, *texts, **options):
+        super().__init__(*texts, **options)
         self.readers = {DONGLE: (read, dongle.Status(False)), CONTROLLER: (read_controller, ControllerStatus(False))}
         self.thread_ = None
         self.timer = QTimer(self, interval=2000)
@@ -165,10 +182,14 @@ class WatchPage(Page):
 
 
 class StartPage(WatchPage):
-    """Which device, what to install, and what the device has now."""
+    """Which device, what to install with which patches, and what the device has now.
+
+    The patches are in sight, by device, all off by default. Below them, the image that will be written and, when it is the
+    one this program last wrote on that device (or, for the dongle, the one its reading shows), a note that it is already
+    there. The note never stops the writing: writing again can be useful."""
 
     def __init__(self, read, read_controller):
-        super().__init__(read, read_controller, tr("Escolha o firmware"))
+        super().__init__(read, read_controller, tr("Escolha o firmware"), scroll=True)
         self.device_choice = Segmented(tr("Aparelho"), ((tr("Dongle"), DONGLE), (tr("Controle"), CONTROLLER)), DONGLE)
         self.box.addWidget(self.device_choice, 0, Qt.AlignmentFlag.AlignLeft)
         self.device = Status("busy", "", keep=True)
@@ -177,15 +198,61 @@ class StartPage(WatchPage):
         self.online, self.local = Option("", ""), Option(tr("Arquivo do meu computador"), "")
         self.online.setChecked(True)
         self.picker = FilePicker(tr("Arquivo do meu computador"), self._choose_file)
-        self.result = Status()
-        for widget in (self.online, self.local, self.picker, self.result):
+        self.result, self.source_about, self.abouts = Status(), Text("", "caption", 2), {}
+        row = QHBoxLayout()
+        row.setSpacing(Space.S)
+        for option in (self.online, self.local):
+            row.addWidget(option, 1)
+        self.box.addLayout(row)
+        for widget in (self.source_about, self.picker, self.result):
             self.box.addWidget(widget)
+        self.box.addSpacing(Space.L)
+        self.box.addWidget(Text(tr("Patches"), "strong"))
+        self._build_patches()
+        self.box.addSpacing(Space.L)
+        summary = QVBoxLayout()
+        summary.setSpacing(2)
+        self.summary_title, self.summary = Text(tr("Será gravado"), "caption", 2), Text("", "strong")
+        for widget in (self.summary_title, self.summary):
+            summary.addWidget(widget)
+        self.box.addLayout(summary)
+        self.already = Status()
+        self.box.addWidget(self.already)
         self.box.addStretch()
         self.notice = Banner("info")
         self.box.addWidget(self.notice)
         self.local.toggled.connect(self._choose)
         self.picker.changed.connect(self._load)
-        self.file, self.status = None, None
+        self.file, self.status, self.last = None, None, None
+
+    def _build_patches(self):
+        """One block for each device; only the chosen device's is shown."""
+        battery = catalog.BATTERY_V2
+        self.battery = Switch(tr(battery.title))
+        self.dongle_patches = Row(tr(battery.title), self.battery, tr(battery.description))
+        self.turbo = Switch(tr("Bloquear o atalho do turbo"))
+        turbo = Row(tr("Bloquear o atalho do turbo"), self.turbo,
+                    tr("Tira os atalhos do turbo (M + botão e M duas vezes). O turbo continua na aba Controle, pelo cabo."))
+        self.modes = catalog.led_modes()         # empty while the LED images are out of the catalog: no LED option
+        self.led = Segmented(tr("LED pela bateria"), ((tr("Original"), None), *((tr(m.title), m.id) for m in self.modes)),
+                             None)
+        self.led_about = Text("", "caption", 2)
+        self.led_box = QWidget()
+        column = QVBoxLayout(self.led_box)
+        column.setContentsMargins(0, Space.M, 0, Space.M)
+        column.setSpacing(Space.S)
+        column.addWidget(Text(tr("LED pela bateria")))
+        column.addWidget(self.led, 0, Qt.AlignmentFlag.AlignLeft)
+        column.addWidget(self.led_about)
+        show_if(self.led_box, bool(self.modes))
+        self.controller_patches = QWidget()
+        column = QVBoxLayout(self.controller_patches)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        column.addWidget(turbo)
+        column.addWidget(self.led_box)
+        for block in (self.dongle_patches, self.controller_patches):
+            self.box.addWidget(block)
 
     def _choose_file(self, parent):
         title = tr("Firmware do dongle") if self.target == DONGLE else tr("Firmware do controle")
@@ -195,20 +262,23 @@ class StartPage(WatchPage):
         """Called by the wizard. Forgets the chosen file and what the other device said."""
         if target == DONGLE:
             self.online.setText(tr("Firmware oficial V16"))
-            self.local.description = tr("Um firmware oficial do dongle (.ufw), versão V16, que você já tem.")
+            self.abouts[self.local] = tr("Um firmware oficial do dongle (.ufw), versão V16, que você já tem.")
             self.device.set("busy", tr("Procurando o dongle…"))
         else:
             self.online.setText(tr("Firmware oficial V70"))
-            self.local.description = tr("Um firmware oficial do controle (.ufw), versão V70, que você já tem.")
+            self.abouts[self.local] = tr("Um firmware oficial do controle (.ufw), versão V70, que você já tem.")
             self.device.set("busy", tr("Procurando o controle pelo cabo…"))
-        self.online.description = tr("O instalador baixa do site da GameSir e confere antes de gravar.")
+        self.abouts[self.online] = tr("O instalador baixa do site da GameSir e confere antes de gravar.")
         for option in (self.online, self.local):
-            option.setAccessibleDescription(option.description)
+            option.setAccessibleDescription(self.abouts[option])
             option.updateGeometry()
             option.update()
         self.file = self.status = None
         self.picker.edit.clear()
         self.result.clear()
+        self.dongle_patches.setVisible(target == DONGLE)
+        self.controller_patches.setVisible(target == CONTROLLER)
+        self.last = history.last_written(target, data_dir() / "gravacoes")
         if self.thread_ or self.timer.isActive():       # a reading of the other device is of no use now
             self.stop()
             self.watch(True)
@@ -216,6 +286,7 @@ class StartPage(WatchPage):
         self.explain()
 
     def _choose(self, *_):
+        self.source_about.setText(self.abouts[self.local if self.local.isChecked() else self.online])
         for widget in (self.picker, self.result):
             widget.setVisible(self.local.isChecked() and (widget is self.picker or bool(self.result.text())))
         self.completeChanged.emit()
@@ -262,24 +333,47 @@ class StartPage(WatchPage):
             self.device.set("success", tr("Controle conectado pelo cabo."))
 
     def explain(self):
-        """Says it when what will be installed is not plainly the official firmware."""
+        """The image that will be written, whether it is already there, and a warning when the dongle would lose its patch."""
         image = self.wizard().image() if self.wizard() else ORIGINAL[DONGLE]
+        self.summary.setText(tr(image.title))
+        self.summary.setToolTip(tr(image.description))
+        mode = next((m for m in self.modes if m.id == image.led), None)
+        self.led_about.setText(tr(mode.description) if mode else tr("O LED fica como no firmware oficial."))
+        if note := self._already(image):
+            self.already.set("info", note)
+        else:
+            self.already.clear()
         if image.target == CONTROLLER:
             # No query tells whether the controller has a patch (t80b, 3.3): nothing to warn about it.
-            if image.edits:
-                led = next((tr(m.description) for m in catalog.led_modes() if m.id == image.led), "")
-                self.notice.set("info", tr(image.title), " ".join(filter(None, (tr(image.description), led))))
-            self.notice.setVisible(bool(image.edits))
+            self.notice.hide()
             return
         has = self.status.patch if self.status and self.status.connected else dongle.ORIGINAL
         removes = not image.edits and has != dongle.ORIGINAL
         if removes:
             self.notice.set("warning", tr("O patch de bateria será removido") if has == dongle.PATCHED else
                             tr("Se o dongle tiver o patch de bateria, ele será removido"),
-                            tr("Para continuar vendo a bateria no painel, ative o patch no rodapé."))
-        elif image.edits:
-            self.notice.set("info", tr("Com o patch de bateria"), tr(catalog.BATTERY_V2.description))
-        self.notice.setVisible(bool(removes or image.edits))
+                            tr("Para continuar vendo a bateria no painel, ative o patch de bateria acima."))
+        self.notice.setVisible(removes)
+
+    def _already(self, image):
+        """A note when the chosen image is the one the device has. Empty otherwise.
+
+        The dongle's reading, when there is one, says it for sure and wins over the records. For the controller there is
+        only the record of what this program wrote: it is said as that, never as checked."""
+        s = self.status
+        if image.target == DONGLE and s and s.connected and s.identity and s.patch != dongle.UNKNOWN:
+            if s.identity.version != DONGLE_VERSION or (s.patch == dongle.PATCHED) != bool(image.edits):
+                return ""
+            return (tr("O dongle já está com o patch de bateria. Você pode gravar de novo, se quiser.") if image.edits else
+                    tr("O dongle já está com o firmware oficial V16. Você pode gravar de novo, se quiser."))
+        last = self.last
+        if last is None or last.target != image.target or last.sha256 != image.result_sha256:
+            return ""
+        date = last.when.strftime(tr("%d/%m"))
+        return (tr("Esta escolha já foi gravada por este app no controle em {date}. Você pode gravar de novo, se quiser.",
+                   date=date) if image.target == CONTROLLER else
+                tr("Esta escolha já foi gravada por este app no dongle em {date}. Você pode gravar de novo, se quiser.",
+                   date=date))
 
     def source(self):
         """The chosen file, or None to download it."""
@@ -812,36 +906,39 @@ class Installer(QWizard):
         self.setWizardStyle(QWizard.WizardStyle.ModernStyle)
         self.setOption(QWizard.WizardOption.NoBackButtonOnLastPage)
         self.setOption(QWizard.WizardOption.NoBackButtonOnStartPage)
-        self.setOption(QWizard.WizardOption.HaveCustomButton1)
         self.setWindowFlag(Qt.WindowType.WindowContextHelpButtonHint, False)
         self.setMinimumSize(760, 580)
         kind, self._buttons = QWizard.WizardButton, []
         for which, text, look in ((kind.BackButton, tr("Voltar"), "standard"), (kind.NextButton, tr("Avançar"), "primary"),
                                   (kind.CommitButton, tr("Gravar"), "primary"), (kind.FinishButton, tr("Concluir"), "primary"),
-                                  (kind.CancelButton, tr("Fechar"), "quiet"), (kind.CustomButton1, "", "subtle")):
+                                  (kind.CancelButton, tr("Fechar"), "quiet")):
             self._buttons.append(Button(text, kind=look))      # QWizard does not keep the Python object alive
             self.setButton(which, self._buttons[-1])
             self.setButtonText(which, text)
-        self.setButtonLayout([kind.CustomButton1, kind.Stretch, kind.CancelButton, kind.BackButton, kind.NextButton,
-                              kind.CommitButton, kind.FinishButton])
+        self.setButtonLayout([kind.Stretch, kind.CancelButton, kind.BackButton, kind.NextButton, kind.CommitButton,
+                              kind.FinishButton])
         self._steps = Steps([tr(name) for name in STEPS])
         self.setSideWidget(self._steps)
         for number, page in ((PAGE_START, StartPage(read, read_controller)), (PAGE_PREPARE, PreparePage(settings)),
                              (PAGE_CONNECT, ConnectPage(find, read_controller)), (PAGE_WRITE, WritePage(job_factory)),
                              (PAGE_VERIFY, VerifyPage(read, read_controller))):
             self.setPage(number, page)
-        self.patch_button, self.patch_menu = self._buttons[-1], QMenu(self)
-        self.patch_button.icon_name = "chevron_up"
-        self.patch_menu.setWindowFlags(self.patch_menu.windowFlags() | Qt.WindowType.FramelessWindowHint
-                                       | Qt.WindowType.NoDropShadowWindowHint)
-        self.patch_menu.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.patch_button.clicked.connect(self._open_patch_menu)
         start = self.page(PAGE_START)
         start.device_choice.changed.connect(self.set_target)
+        start.battery.toggled.connect(self.set_patch)
+        start.turbo.toggled.connect(self.set_turbo_lock)
+        start.led.changed.connect(self.set_led)
         self.set_target(target)
         self.set_patch(patch)
         self.currentIdChanged.connect(self._moved)
+        self._fit(parent)
         QTimer.singleShot(0, start, lambda: start.device_choice.group.checkedButton().setFocus())
+
+    def _fit(self, parent):
+        """Tall enough for the first page without scrolling, if the screen has the room. Below that, the page scrolls."""
+        screen = parent.screen() if parent else QGuiApplication.primaryScreen()
+        room = screen.availableGeometry().height() - 80 if screen else HEIGHT
+        self.resize(self.minimumWidth(), max(self.minimumHeight(), min(HEIGHT, room)))
 
     def image(self):
         if self.target == CONTROLLER:
@@ -861,83 +958,32 @@ class Installer(QWizard):
             start.device_choice.group.button(start.device_choice.values.index(target)).setChecked(True)
             return
         self.target = target
-        self._build_patch_menu()
         start.set_target(target)
-        self._show_patches()
-
-    def _build_patch_menu(self):
-        """The patches are an extra: they live in a small menu of the footer, one menu for each device."""
-        self.patch_menu.clear()
-        self.patch_actions = {}
-        if self.target == DONGLE:
-            group = QActionGroup(self.patch_menu)
-            for on, text in ((False, tr("Sem patch")), (True, tr(catalog.BATTERY_V2.title))):
-                action = self.patch_menu.addAction(text)
-                action.setCheckable(True)
-                action.setChecked(on == self.patch)
-                group.addAction(action)
-                action.triggered.connect(lambda _=False, v=on: self.set_patch(v))
-                self.patch_actions[on] = action
-        else:
-            action = self.patch_menu.addAction(tr("Bloquear o atalho do turbo"))
-            action.setCheckable(True)
-            action.setChecked(self.turbo_lock)
-            action.toggled.connect(self.set_turbo_lock)
-            self.patch_actions["turbo"] = action
-            modes = catalog.led_modes()         # empty while the LED images are out of the catalog: no LED option
-            if modes:
-                self.patch_menu.addSeparator()
-                group = QActionGroup(self.patch_menu)
-                for mode, text, about in ((None, tr("LED original"), ""),
-                                          *((m.id, tr("LED: {mode}", mode=tr(m.title)), tr(m.description)) for m in modes)):
-                    action = self.patch_menu.addAction(text)
-                    action.setCheckable(True)
-                    action.setChecked(mode == self.led)
-                    action.setToolTip(about or text)
-                    group.addAction(action)
-                    action.triggered.connect(lambda _=False, v=mode: self.set_led(v))
-                    self.patch_actions[mode] = action
-                self.patch_menu.setToolTipsVisible(True)
-
-    def _open_patch_menu(self):
-        at = self.patch_button.mapToGlobal(self.patch_button.rect().topLeft())
-        at.setY(at.y() - self.patch_menu.sizeHint().height() - 2)
-        self.patch_menu.popup(at)
 
     def set_patch(self, on):
         """The battery patch of the dongle."""
-        self.patch = on
-        if self.target == DONGLE:
-            self.patch_actions[on].setChecked(True)
-        self._show_patches()
+        self.patch = bool(on)
+        self.page(PAGE_START).battery.setChecked(self.patch)        # no signal if it already is
+        self.page(PAGE_START).explain()
 
     def set_turbo_lock(self, on):
         """The turbo lock of the controller: M + button and M twice no longer change the turbo."""
-        self.turbo_lock = on
-        if self.target == CONTROLLER and self.patch_actions["turbo"].isChecked() != on:
-            self.patch_actions["turbo"].setChecked(on)
-        self._show_patches()
+        self.turbo_lock = bool(on)
+        self.page(PAGE_START).turbo.setChecked(self.turbo_lock)
+        self.page(PAGE_START).explain()
 
     def set_led(self, mode):
         """The LED of the controller by the battery level: None (as it is), or a catalog.LedMode id."""
+        led = self.page(PAGE_START).led
+        if mode not in led.values:
+            raise ValueError(f"No LED mode {mode!r} in the catalog")
         self.led = mode
-        if self.target == CONTROLLER and mode in self.patch_actions:
-            self.patch_actions[mode].setChecked(True)
-        self._show_patches()
-
-    def _show_patches(self):
-        if self.target == DONGLE:
-            text = tr("Patch de bateria: ativado") if self.patch else tr("Patch de bateria: desativado")
-        else:
-            names = [tr("Turbo")] * self.turbo_lock + [tr("LED")] * bool(self.led)
-            text = tr("Patches: {names}", names=", ".join(names)) if names else tr("Patches: desativados")
-        self.setButtonText(QWizard.WizardButton.CustomButton1, text)
-        self.patch_button.updateGeometry()
+        if led.value() != mode:
+            led.group.button(led.values.index(mode)).setChecked(True)
         self.page(PAGE_START).explain()
 
     def _moved(self, number):
         self._steps.set_current(number)
-        self.patch_button.setVisible(number == PAGE_START)
         for page in (PAGE_START, PAGE_VERIFY):
             self.page(page).watch(number == page)
 

@@ -28,23 +28,23 @@ TEXTS = {
         "V70-Firmware ohne die Turbo-Tastenkürzel (M + Taste und zweimal M). Turbo lässt sich weiter im Tab Controller per Kabel einstellen.",
     "Firmware oficial V70": "Offizielle Firmware V70",
     "Patch do LED: alertas em degraus": "LED-Patch: Warnungen in Stufen",
-    "Firmware V70 com o aviso de bateria fraca em degraus: mais frequente conforme a bateria cai.":
-        "V70-Firmware mit gestufter Warnung bei schwachem Akku: häufiger, je weiter der Akku sinkt.",
+    "Firmware V70 com o aviso de bateria fraca: uma vez em 50%, a cada 5 min a partir de 25% e a cada 90 s a partir de 10%.":
+        "V70-Firmware mit Warnung bei schwachem Akku: einmal bei 50 %, alle 5 min ab 25 % und alle 90 s ab 10 %.",
     "Patch do LED: cor pela bateria": "LED-Patch: Farbe nach Akku",
-    "Firmware V70 com a cor do LED pelo nível da bateria e o aviso de bateria fraca em degraus.":
-        "V70-Firmware mit LED-Farbe nach Akkustand und gestufter Warnung bei schwachem Akku.",
+    "Firmware V70 com a cor do LED pelo nível da bateria, mudando aos poucos, e o aviso só com 10% ou menos.":
+        "V70-Firmware mit LED-Farbe nach Akkustand, die sich allmählich ändert, und Warnung erst bei 10 % oder weniger.",
     "Patch do turbo e do LED: alertas em degraus": "Turbo- und LED-Patch: Warnungen in Stufen",
-    "Firmware V70 sem os atalhos do turbo e com o aviso de bateria fraca em degraus.":
-        "V70-Firmware ohne die Turbo-Tastenkürzel und mit gestufter Warnung bei schwachem Akku.",
+    "Firmware V70 sem os atalhos do turbo e com o aviso de bateria fraca: uma vez em 50%, a cada 5 min a partir de 25% e a cada 90 s a partir de 10%.":
+        "V70-Firmware ohne die Turbo-Tastenkürzel und mit Warnung bei schwachem Akku: einmal bei 50 %, alle 5 min ab 25 % und alle 90 s ab 10 %.",
     "Patch do turbo e do LED: cor pela bateria": "Turbo- und LED-Patch: Farbe nach Akku",
-    "Firmware V70 sem os atalhos do turbo, com a cor do LED pelo nível da bateria e o aviso em degraus.":
-        "V70-Firmware ohne die Turbo-Tastenkürzel, mit LED-Farbe nach Akkustand und gestufter Warnung.",
+    "Firmware V70 sem os atalhos do turbo, com a cor do LED pelo nível da bateria e o aviso só com 10% ou menos.":
+        "V70-Firmware ohne die Turbo-Tastenkürzel, mit LED-Farbe nach Akkustand und Warnung erst bei 10 % oder weniger.",
     "Alertas em degraus": "Warnungen in Stufen",
-    "O LED fica na cor do modo. Com 25% de bateria ou menos, ele pisca duas vezes a cada 10 s; com 15% ou menos, a cada 7 s; com 5% ou menos, a cada 4 s.":
-        "Die LED behält die Farbe des Modus. Bei 25 % Akku oder weniger blinkt sie alle 10 s zweimal; bei 15 % oder weniger alle 7 s; bei 5 % oder weniger alle 4 s.",
+    "O LED fica na cor do modo. Quando a bateria chega a 50%, ele pisca duas vezes, uma única vez. A partir de 25%, pisca a cada 5 min, e a partir de 10%, a cada 90 s.":
+        "Die LED behält die Farbe des Modus. Erreicht der Akku 50 %, blinkt sie einmalig zweimal. Ab 25 % blinkt sie alle 5 min, ab 10 % alle 90 s.",
     "Cor pela bateria": "Farbe nach Akku",
-    "A cor do LED mostra a bateria no lugar da cor do modo: verde acima de 50%, amarelo até 50%, laranja até 25% e vermelho até 10%. Os avisos são os mesmos dos alertas em degraus.":
-        "Die LED-Farbe zeigt den Akku statt der Farbe des Modus: grün über 50 %, gelb bis 50 %, orange bis 25 % und rot bis 10 %. Die Warnungen sind dieselben wie bei den Warnungen in Stufen.",
+    "A cor do LED mostra a bateria no lugar da cor do modo e muda aos poucos: verde com a bateria cheia, amarelo perto da metade e vermelho no fim. Ela só volta ao verde depois de carregar. Com 10% ou menos, o LED pisca duas vezes a cada 90 s.":
+        "Die LED-Farbe zeigt den Akku statt der Farbe des Modus und ändert sich allmählich: grün bei vollem Akku, gelb um die Hälfte und rot gegen Ende. Grün wird sie erst nach dem Laden wieder. Bei 10 % oder weniger blinkt die LED alle 90 s zweimal.",
     "O servidor enviou um arquivo inesperado.": "Der Server hat eine unerwartete Datei gesendet.",
     "O arquivo baixado não é o esperado e foi descartado.":
         "Die heruntergeladene Datei entspricht nicht der erwarteten und wurde verworfen.",
@@ -121,8 +121,6 @@ TEXTS = {
         "Dongle nicht verbunden. Du kannst die Dateien trotzdem vorbereiten.",
     "Dongle conectado: {about}": "Dongle verbunden: {about}",
     "O patch de bateria será removido": "Der Akku-Patch wird entfernt",
-    "Para continuar vendo a bateria no painel, ative o patch no rodapé.":
-        "Um den Akkustand weiter im Panel zu sehen, aktiviere unten den Patch.",
     "A versão conhecida de {file} não está nessa pasta.": "Die bekannte Version von {file} ist nicht in diesem Ordner.",
     "Salvar firmware": "Firmware speichern",
     "Desconecte o dongle do computador.": "Zieh den Dongle vom Computer ab.",
@@ -139,10 +137,6 @@ TEXTS = {
     "Avançar": "Weiter",
     "Concluir": "Fertigstellen",
     "Fechar": "Schließen",
-    "Sem patch": "Ohne Patch",
-    "Patch de bateria: ativado": "Akku-Patch: ein",
-    "Patch de bateria: desativado": "Akku-Patch: aus",
-    "Com o patch de bateria": "Mit dem Akku-Patch",
     "Baixando o firmware da GameSir…": "Firmware wird von GameSir heruntergeladen…",
     "Baixando a ferramenta de gravação da GameSir…": "Flash-Tool wird von GameSir heruntergeladen…",
     "Salvo em {path}": "Gespeichert unter {path}",
@@ -299,8 +293,6 @@ TEXTS = {
     "Escolha o firmware": "Firmware auswählen",
     "Dongle conectado. Ligue o controle para ver a versão.":
         "Dongle verbunden. Schalte den Controller ein, um die Version zu sehen.",
-    "Instale o firmware oficial, com ou sem o patch de bateria.":
-        "Installiere die offizielle Firmware, mit oder ohne Akku-Patch.",
     "Conecte o dongle USB ao computador.": "Steck den USB-Dongle in den Computer.",
     "Ligue o controle para ler os dados do dongle.": "Schalte den Controller ein, um die Daten des Dongles zu lesen.",
     "Ligue o controle para ver a bateria.": "Schalte den Controller ein, um den Akkustand zu sehen.",
@@ -315,9 +307,7 @@ TEXTS = {
     "Controle por Bluetooth": "Controller per Bluetooth",
     "Por Bluetooth, o nível vem em faixas de 10% e não entra no histórico.":
         "Per Bluetooth kommt der Akkustand in 10-%-Schritten und wird nicht im Verlauf gespeichert.",
-    "O controle está conectado por Bluetooth.": "Der Controller ist per Bluetooth verbunden.",
     "Controle pelo cabo": "Controller per Kabel",
-    "O controle está conectado pelo cabo.": "Der Controller ist per Kabel verbunden.",
     "a ferramenta de gravação não respondeu": "das Schreibwerkzeug hat nicht geantwortet",
     "Ícone perto do relógio": "Symbol neben der Uhr",
     "Número": "Zahl",
@@ -347,10 +337,22 @@ TEXTS = {
     "O painel continua aberto": "Das Panel läuft weiter",
     "Ele fica perto do relógio. Para encerrar, use Sair no menu do ícone.":
         "Es bleibt neben der Uhr. Zum Beenden wähle „Beenden“ im Menü des Symbols.",
+    "Fechar o painel?": "Panel schließen?",
+    "Em segundo plano, ele fica perto do relógio e continua avisando sobre a bateria.":
+        "Im Hintergrund bleibt es neben der Uhr und zeigt weiter die Akku-Hinweise.",
+    "Continuar em segundo plano": "Im Hintergrund weiterlaufen",
+    "Não perguntar de novo": "Nicht mehr fragen",
+    "Ao fechar a janela": "Beim Schließen des Fensters",
+    "Perguntar": "Fragen",
+    "Segundo plano": "Hintergrund",
+    "Em segundo plano, ele fica perto do relógio, como ao minimizar.":
+        "Im Hintergrund bleibt es neben der Uhr, wie beim Minimieren.",
     "Registro de erros": "Fehlerprotokoll",
     "Para relatar um problema, envie o arquivo {file} desta pasta.":
         "Um ein Problem zu melden, sende die Datei {file} aus diesem Ordner.",
-    "Pelo cabo, o painel não lê a bateria.": "Per Kabel liest das Panel den Akku nicht.",
+    "Como é calculado": "So wird gerechnet",
+    "O tempo restante soma, faixa a faixa de 10%, a mediana do tempo que cada uma levou nas descargas anteriores, só com o controle ligado. Sem histórico, usa o ritmo atual (estimativa inicial). O tempo até a carga completa faz o mesmo com as cargas e só aparece depois de uma carga completa registrada.":
+        "Die Restzeit addiert in 10-%-Schritten den Median der Zeit, die jeder Abschnitt in früheren Entladungen gedauert hat, nur bei eingeschaltetem Controller. Ohne Verlauf nutzt sie das aktuelle Tempo (erste Schätzung). Die Zeit bis voll geladen rechnet genauso mit den Ladungen und erscheint erst nach einer aufgezeichneten vollen Ladung.",
     "pelo cabo, sem a bateria": "per Kabel, kein Akkustand",
     "Dongle: controle desligado": "Dongle: Controller aus",
     "Ajustes do controle": "Controller-Einstellungen",
@@ -358,6 +360,10 @@ TEXTS = {
         "Die Einstellungen erscheinen, wenn der Controller mit einem Datenkabel am PC angeschlossen ist.",
     "Zona morta: até a interna, o movimento do analógico é ignorado; com a externa, ele chega ao máximo antes da borda.":
         "Totzone: Bis zur inneren wird die Bewegung des Sticks ignoriert; mit der äußeren erreicht er den Höchstwert vor dem Rand.",
+    "Analógicos": "Sticks",
+    "Gatilhos": "Trigger",
+    "Até a interna, o gatilho não reage; com a externa, ele chega ao máximo antes do fim do curso.":
+        "Bis zur inneren reagiert der Trigger nicht; mit der äußeren erreicht er den Höchstwert vor dem Ende seines Wegs.",
     "{stick}: zona morta interna": "{stick}: innere Totzone",
     "{stick}: zona morta externa": "{stick}: äußere Totzone",
     "Interna": "Innen",
@@ -368,8 +374,8 @@ TEXTS = {
     "Desfazer": "Rückgängig",
     "Salvar": "Speichern",
     "Salvar no controle": "Im Controller speichern",
-    "Aplicar muda o controle na hora: teste os analógicos acima. Desfazer volta ao que ele tinha quando o cabo foi ligado. Segurar HOME + START no controle volta aos ajustes de fábrica.":
-        "Übernehmen ändert den Controller sofort: Teste die Sticks oben. Rückgängig stellt wieder her, was er beim Anschließen des Kabels hatte. HOME + START am Controller gedrückt halten stellt die Werkseinstellungen wieder her.",
+    "Aplicar muda o controle na hora: teste os analógicos e os gatilhos acima. Desfazer volta ao que ele tinha quando o cabo foi ligado. Segurar HOME + START no controle volta aos ajustes de fábrica.":
+        "Übernehmen ändert den Controller sofort: Teste die Sticks und Trigger oben. Rückgängig stellt wieder her, was er beim Anschließen des Kabels hatte. HOME + START am Controller gedrückt halten stellt die Werkseinstellungen wieder her.",
     "Sem salvar, o controle pode voltar ao que era quando desligar, ou guardar a mudança mesmo assim.":
         "Ohne Speichern kann der Controller beim Ausschalten zum vorherigen Stand zurückkehren oder die Änderung trotzdem behalten.",
     "Lendo os ajustes do controle…": "Controller-Einstellungen werden gelesen…",
@@ -413,9 +419,6 @@ TEXTS = {
     "Firmware oficial V70 conferido.": "Offizielle Firmware V70 geprüft.",
     "Firmware original V70 reconhecido.": "Original-Firmware V70 erkannt.",
     "Gravar no controle": "Auf den Controller schreiben",
-    "LED": "LED",
-    "LED: {mode}": "LED: {mode}",
-    "LED original": "Original-LED",
     "Nada é gravado no controle nesta etapa.": "In diesem Schritt wird nichts auf den Controller geschrieben.",
     "No firmware oficial, o atalho M + botão também liga e desliga o turbo.":
         "Mit der offiziellen Firmware schaltet auch das Kürzel M + Taste den Turbo ein und aus.",
@@ -428,8 +431,6 @@ TEXTS = {
         "Der Controller meldet {version} ({name}), nicht die geschriebene V70. Schreib erneut.",
     "O controle reinicia sozinho depois da gravação. Deixe o cabo conectado; se ele não aparecer em alguns segundos, ligue-o pelo botão HOME.":
         "Der Controller startet nach dem Schreiben von selbst neu. Lass das Kabel eingesteckt; erscheint er nach ein paar Sekunden nicht, schalte ihn mit der HOME-Taste ein.",
-    "Patches: desativados": "Patches: aus",
-    "Patches: {names}": "Patches: {names}",
     "Procurando o controle pelo cabo…": "Controller per Kabel wird gesucht…",
     "Segure M + B + X (o M fica abaixo do direcional) e conecte o cabo direto numa porta USB do computador, sem hub.":
         "Halte M + B + X gedrückt (M liegt unter dem Steuerkreuz) und steck das Kabel direkt in einen USB-Anschluss des Computers, ohne Hub.",
@@ -446,4 +447,48 @@ TEXTS = {
         "Der Controller ist schon im Update-Modus, und seine Version wurde vorher nicht geprüft. Es wird nichts geschrieben. Um den Modus zu verlassen, halte HOME etwa 10 Sekunden gedrückt; schalte ihn danach normal per Kabel ein und kehr zu diesem Schritt zurück.",
     "O controle não respondeu pelo cabo. Nada será gravado. Conecte-o ligado, com um cabo de dados, direto no computador.":
         "Der Controller hat per Kabel nicht geantwortet. Es wird nichts geschrieben. Schließ ihn eingeschaltet mit einem Datenkabel direkt am Computer an.",
+    "Esta escolha já foi gravada por este app no controle em {date}. Você pode gravar de novo, se quiser.":
+        "Diese Auswahl hat dieses Programm am {date} auf den Controller geschrieben. Du kannst sie bei Bedarf erneut schreiben.",
+    "Esta escolha já foi gravada por este app no dongle em {date}. Você pode gravar de novo, se quiser.":
+        "Diese Auswahl hat dieses Programm am {date} auf den Dongle geschrieben. Du kannst sie bei Bedarf erneut schreiben.",
+    "LED da 0.6.0: alertas em degraus": "LED aus 0.6.0: Warnungen in Stufen",
+    "LED da 0.6.0: cor pela bateria": "LED aus 0.6.0: Farbe nach Akku",
+    "Patch do turbo e LED da 0.6.0: alertas em degraus": "Turbo-Patch und LED aus 0.6.0: Warnungen in Stufen",
+    "Patch do turbo e LED da 0.6.0: cor pela bateria": "Turbo-Patch und LED aus 0.6.0: Farbe nach Akku",
+    "LED pela bateria": "LED nach Akku",
+    "O LED fica como no firmware oficial.": "Die LED bleibt wie in der offiziellen Firmware.",
+    "O dongle já está com o firmware oficial V16. Você pode gravar de novo, se quiser.":
+        "Der Dongle hat bereits die offizielle Firmware V16. Du kannst sie bei Bedarf erneut schreiben.",
+    "O dongle já está com o patch de bateria. Você pode gravar de novo, se quiser.":
+        "Der Dongle hat bereits den Akku-Patch. Du kannst ihn bei Bedarf erneut schreiben.",
+    "Original": "Original",
+    "Para continuar vendo a bateria no painel, ative o patch de bateria acima.":
+        "Um den Akkustand weiter im Panel zu sehen, aktiviere oben den Akku-Patch.",
+    "Patches": "Patches",
+    "Será gravado": "Zu schreibende Firmware",
+    "Tira os atalhos do turbo (M + botão e M duas vezes). O turbo continua na aba Controle, pelo cabo.":
+        "Entfernt die Turbo-Tastenkürzel (M + Taste und zweimal M). Turbo lässt sich weiter im Tab Controller per Kabel einstellen.",
+    "Versão": "Version",
+    "Procurando o controle…": "Controller wird gesucht…",
+    "Controle conectado pelo cabo": "Controller per Kabel verbunden",
+    "Controle conectado pelo dongle": "Controller über den Dongle verbunden",
+    "Controle conectado por Bluetooth": "Controller per Bluetooth verbunden",
+    "Controle não conectado": "Controller nicht verbunden",
+    "Para ler a versão, conecte o controle ao computador pelo cabo USB.": "Um die Version zu lesen, verbinde den Controller per USB-Kabel mit dem Computer.",
+    "Não informada": "Nicht gemeldet",
+    "O controle não respondeu. Clique em Atualizar para perguntar de novo.": "Der Controller hat nicht geantwortet. Klicke auf Aktualisieren, um erneut zu fragen.",
+    "Lendo…": "Wird gelesen…",
+    "Gravada por este app em {date}. Conecte o cabo para ler a versão do controle.": "Von diesem Programm am {date} geschrieben. Schließe das Kabel an, um die Version des Controllers zu lesen.",
+    "Não lida": "Nicht gelesen",
+    "Não informados": "Nicht gemeldet",
+    "Este app ainda não gravou o controle neste computador. O controle não informa os patches.": "Dieses Programm hat auf diesem Computer noch nichts auf den Controller geschrieben. Der Controller meldet seine Patches nicht.",
+    "Desconhecidos": "Unbekannt",
+    "Nenhum (firmware oficial)": "Keine (offizielle Firmware)",
+    "Gravado por este app em {date}. O controle não informa os patches.": "Von diesem Programm am {date} geschrieben. Der Controller meldet seine Patches nicht.",
+    "Última gravação por este app": "Zuletzt von diesem Programm geschrieben",
+    "Nenhuma neste computador": "Keine auf diesem Computer",
+    "Imagem desconhecida": "Unbekanntes Abbild",
+    "Em {date}, às {time}.": "Am {date} um {time}.",
+    "Firmware oficial V16, com ou sem o patch de bateria.": "Offizielle Firmware V16, mit oder ohne Akku-Patch.",
+    "Firmware oficial V70, com ou sem os patches do turbo e do LED.": "Offizielle Firmware V70, mit oder ohne Turbo- und LED-Patches.",
 }

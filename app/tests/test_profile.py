@@ -12,11 +12,12 @@ from novalite.device.profile import Deadzone, Profile, ProfileError, SessionErro
 
 
 def sample():
-    """A whole valid profile made here: the factory dead zones (10 and 6), no turbo, speed 0, and every other byte set to a
-    pattern, so the tests see whether it is kept. The factory profile itself is rebuilt from the firmware, and the one read
+    """A whole valid profile made here: the factory dead zones (10 and 6 on the sticks, 5 and 5 on the triggers), no turbo,
+    speed 0, and every other byte set to a pattern, so the tests see whether it is kept. The factory profile itself is rebuilt from the firmware, and the one read
     from the controller is the user's, so neither is copied into this project."""
     data = bytearray((i * 37 + 11) & 0xFF for i in range(prof.SIZE))
     data[2:4] = prof.SIZE.to_bytes(2, "big")
+    data[0x0A:0x0E] = bytes([5, 5, 5, 5])
     data[0x10:0x14] = bytes([10, 6, 10, 6])
     data[prof.TURBO_SPEED:prof.TURBO_MASK + 4] = bytes(5)
     data[:2] = a5.profile_crc(data[2:]).to_bytes(2, "big")
@@ -77,9 +78,13 @@ def test_the_factory_profile_of_the_research_is_valid_and_survives_a_change():
     assert data[:4] == bytes.fromhex("9cf400f0")
     p = Profile(data)
     assert (p.left, p.right, p.turbo, p.turbo_speed) == (Deadzone(10, 6), Deadzone(10, 6), frozenset(), 0)
+    assert (p.lt, p.rt) == (Deadzone(5, 5), Deadzone(5, 5))
     new = p.with_changes(left=Deadzone(0, 0))
     assert set(changed(data, new.data)) <= {0, 1, 0x10, 0x11}
     assert Profile(new.data) == new and new.with_changes(left=p.left) == p
+    new = p.with_changes(lt=Deadzone(20, 0), rt=Deadzone(0, 30))
+    assert set(changed(data, new.data)) == {0, 1, 0x0A, 0x0B, 0x0C, 0x0D}
+    assert new.with_changes(lt=p.lt, rt=p.rt) == p
 
 
 def test_the_real_profile_is_valid_and_survives_changes():
@@ -103,9 +108,23 @@ def test_the_real_profile_is_valid_and_survives_changes():
         assert set(changed(data, back.data)) <= {0, 1, 0x50}
 
 
+def test_the_real_profile_keeps_its_other_236_bytes_when_the_triggers_change():
+    path = real_profile()
+    if not path.is_file():
+        pytest.skip(f"No profile read from the controller at {path}")
+    data = path.read_bytes()
+    p = Profile(data)
+    new = p.with_changes(lt=Deadzone(20, 3), rt=Deadzone(1, 40))
+    assert (new.lt, new.rt) == (Deadzone(20, 3), Deadzone(1, 40))
+    assert set(changed(data, new.data)) == {0, 1, 0x0A, 0x0B, 0x0C, 0x0D}
+    assert [i for i in range(240) if i not in range(0x0A, 0x0E) and new.data[i] != data[i]] == [0, 1]   # the CRC only
+    assert a5.valid_profile(new.data) and new.with_changes(lt=p.lt, rt=p.rt).data == data
+
+
 def test_reads_the_fields():
     p = Profile(SAMPLE)
     assert (p.left, p.right) == (Deadzone(10, 6), Deadzone(10, 6))
+    assert (p.lt, p.rt) == (Deadzone(5, 5), Deadzone(5, 5)) == (p.deadzone("lt"), p.deadzone("rt"))
     assert p.turbo == frozenset() and p.turbo_speed == 0
 
 
@@ -142,6 +161,10 @@ def test_profile_is_immutable():
     (dict(left=Deadzone(5, 6)), {0x10}),
     (dict(left=Deadzone(10, 0)), {0x11}),
     (dict(right=Deadzone(0, 20)), {0x12, 0x13}),
+    (dict(lt=Deadzone(20, 5)), {0x0A}),
+    (dict(lt=Deadzone(5, 0)), {0x0B}),
+    (dict(rt=Deadzone(30, 40)), {0x0C, 0x0D}),
+    (dict(lt=Deadzone(0, 0), rt=Deadzone(0, 0)), {0x0A, 0x0B, 0x0C, 0x0D}),
     (dict(turbo={"A": True}), {0x54}),
     (dict(turbo={"LT": True, "RT": True}), {0x53}),
     (dict(turbo_speed=2), {0x50}),
@@ -177,6 +200,8 @@ def test_turbo_bits_follow_the_shortcut_mask():
     dict(left=Deadzone(101, 0)), dict(left=Deadzone(-1, 0)), dict(right=Deadzone(0, 101)),
     dict(left=Deadzone(50, 50)), dict(right=Deadzone(99, 1)), dict(left=Deadzone(10.0, 6)),
     dict(left=Deadzone(True, 6)), dict(turbo={"M": True}), dict(turbo={"HOME": True}),
+    dict(lt=Deadzone(101, 0)), dict(lt=Deadzone(-1, 0)), dict(rt=Deadzone(0, 101)), dict(lt=Deadzone(50, 50)),
+    dict(rt=Deadzone(99, 1)), dict(rt=Deadzone(5.0, 5)), dict(lt=Deadzone(5, False)),
     dict(turbo_speed=3), dict(turbo_speed=-1), dict(turbo_speed=255),
 ])
 def test_invalid_changes_are_refused(change):
@@ -185,8 +210,9 @@ def test_invalid_changes_are_refused(change):
 
 
 def test_limits_that_are_allowed():
-    p = Profile(SAMPLE).with_changes(left=Deadzone(0, 99), right=Deadzone(99, 0), turbo_speed=0)
-    assert (p.left, p.right) == (Deadzone(0, 99), Deadzone(99, 0))
+    p = Profile(SAMPLE).with_changes(left=Deadzone(0, 99), right=Deadzone(99, 0), lt=Deadzone(99, 0), rt=Deadzone(0, 99),
+                                     turbo_speed=0)
+    assert (p.left, p.right, p.lt, p.rt) == (Deadzone(0, 99), Deadzone(99, 0), Deadzone(99, 0), Deadzone(0, 99))
 
 
 # Packets and fragments
@@ -214,8 +240,9 @@ def test_a_payload_that_fills_the_fragments_ends_with_an_empty_one():
 
 
 def test_fixed_packets():
-    assert a5.CONTROLLER_QUERIES == {0xD3: frame(0xD3), 0xD6: frame(0xD6), 0xE2: frame(0xE2)}
+    assert a5.CONTROLLER_QUERIES == {0xD3: frame(0xD3), 0xD6: frame(0xD6), 0xE2: frame(0xE2), 0x04: frame(0x04)}
     assert a5.CONTROLLER_QUERIES[0xE2] == a5.QUERIES[0xE2] == bytes.fromhex("a504e28b")
+    assert a5.CONTROLLER_QUERIES[0x04] == a5.QUERIES[0x04] == bytes.fromhex("a50404ad")
     assert a5.CONTROLLER_QUERIES[0xD6] == bytes.fromhex("a504d67f")
     assert a5.CONTROLLER_QUERIES[0xD3] == bytes.fromhex("a504d37c")
     assert a5.PERSIST == frame(0x0E) == bytes.fromhex("a5040eb7")

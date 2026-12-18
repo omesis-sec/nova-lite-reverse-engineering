@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from PySide6.QtCore import QEvent, QEventLoop, QObject, Qt, QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QDialog
 
 from novalite.battery.estimate import Remaining
 from novalite.battery.health import Health
@@ -13,12 +13,13 @@ from novalite.battery.model import Reading
 from novalite.device.a5 import Battery, Identity
 from novalite.device.dongle import ORIGINAL, PATCHED, Status
 from novalite.ui_painel import chart as charts
-from novalite.ui_painel.app import Window
+from novalite.ui_painel.app import CloseQuestion, Window
 from novalite.ui_painel.controller import ALMOST_EMPTY, CONNECTED, DISCONNECTED, FULL, LOW, PANEL, Alerts, Notice
 from novalite.ui_painel.icons import NOTICE_SIZES, battery_icon, notice_icon, number, number_icon, tooltip
 from novalite.ui_painel.pages import battery as page
 from novalite.ui_painel.pages import settings as settings_page
-from novalite.ui_painel.pages.device import device_rows
+from novalite.ui_painel.pages.firmware import device_rows
+from novalite.ui_painel.pages.settings import ASK, QUIT, TRAY
 from novalite.ui_painel.pages.tester import TesterPage as PadPage
 from novalite.ui_painel.poller import Poller
 from novalite.ui_painel.updates import AVAILABLE, FAILED, LATEST, PAGE, Updates, is_newer, latest
@@ -221,7 +222,7 @@ def test_texts():
     assert tooltip(ON, Remaining(15600, "high")) == "Nova Lite: 59%\nCerca de 4 h 20 min restantes"
     assert tooltip(ON) == "Nova Lite: 59%"
     assert tooltip(Status(False, battery=Battery(60, False, False)), Remaining(15600, "high")) == "Nova Lite: 60–69%"
-    assert {name: value for name, value, _ in device_rows(ON)} == {"Firmware": "V16", "Patch de bateria": "Instalado",
+    assert {name: value for name, value, _ in device_rows(ON)} == {"Versão": "V16", "Patch de bateria": "Instalado",
                                      "Modo USB": "XInput", "Identificação USB": "045E:028E"}
     assert device_rows(Status(False)) == [] == device_rows(None)
 
@@ -450,6 +451,7 @@ def test_window(tmp_path):
         w.grab()
     w.nav.setCurrentRow(1)
     w.tester.vibrate(1, 1)
+    w.settings.setValue("close", TRAY)
     w.close()                               # hides to the tray
     assert not w.isVisible() and not w.exiting and not w.tester.active and api.calls[-1] == (0, 0, 0)
     w.show_window()
@@ -490,7 +492,7 @@ def test_nothing_is_claimed_before_the_first_reading():
 
 def test_refresh_shows_progress_and_ends(window):
     wait(lambda: window.status == ON)
-    button = window.device.refresh
+    button = window.firmware.refresh
     button.click()
     assert button.busy and not button.isEnabled()
     wait(lambda: not button.busy and button.isEnabled())
@@ -683,6 +685,136 @@ def test_minimizing_with_the_installer_open_keeps_it_in_the_taskbar(window, qapp
     wait(lambda: window.installer is None)
 
 
+def answer(monkeypatch, result, keep=False):
+    """Answers the question of the X as a person would; returns the list of times it was asked."""
+    asked = []
+
+    def exec_(question):
+        asked.append(question)
+        question.again.setChecked(keep)
+        return result
+    monkeypatch.setattr(CloseQuestion, "exec", exec_)
+    return asked
+
+
+@pytest.mark.parametrize("result, exiting, visible", ((CloseQuestion.EXIT, True, False),
+                                                      (QDialog.DialogCode.Accepted, False, False),
+                                                      (QDialog.DialogCode.Rejected, False, True)))     # Esc or its X
+def test_the_x_asks_without_a_choice(window, monkeypatch, result, exiting, visible):
+    asked = answer(monkeypatch, result)
+    window.close()
+    QTest.qWait(50)
+    assert len(asked) == 1 and window.exiting == exiting and window.isVisible() == visible
+    assert window.settings.value("close") is None and window.preferences.closing.value() == ASK
+    if not exiting:
+        window.close()
+        assert len(asked) == 2              # asks again: nothing was kept
+
+
+def test_going_on_in_the_background_tells_where_the_panel_is_the_first_time(window, monkeypatch):
+    shown = []
+    window.tray.showMessage = lambda *args: shown.append(args)
+    answer(monkeypatch, QDialog.DialogCode.Accepted)
+    window.close()
+    window.show_window()
+    window.close()
+    assert len(shown) == 1 and shown[0][0] == "O painel continua aberto"
+
+
+@pytest.mark.parametrize("result, choice", ((CloseQuestion.EXIT, QUIT), (QDialog.DialogCode.Accepted, TRAY)))
+def test_the_answer_can_be_kept_and_shows_in_the_settings(window, monkeypatch, result, choice):
+    asked = answer(monkeypatch, result, keep=True)
+    window.close()
+    QTest.qWait(50)
+    assert window.settings.value("close") == choice and window.preferences.closing.value() == choice
+    if choice == TRAY:
+        window.show_window()
+        window.close()
+        assert len(asked) == 1 and not window.isVisible() and not window.exiting
+
+
+def test_a_cancelled_question_keeps_nothing(window, monkeypatch):
+    answer(monkeypatch, QDialog.DialogCode.Rejected, keep=True)
+    window.close()
+    assert window.settings.value("close") is None and window.isVisible()
+
+
+@pytest.mark.parametrize("choice, exiting", ((QUIT, True), (TRAY, False)))
+def test_a_choice_made_in_the_settings_is_followed(window, monkeypatch, choice, exiting):
+    asked = answer(monkeypatch, QDialog.DialogCode.Rejected)
+    segments = window.preferences.closing
+    segments.group.button(segments.values.index(choice)).click()
+    assert window.settings.value("close") == choice
+    window.close()
+    QTest.qWait(50)
+    assert not asked and window.exiting == exiting and not window.isVisible()
+
+
+def test_the_choice_can_go_back_to_asking(window, monkeypatch):
+    window.settings.setValue("close", TRAY)
+    window.preferences.show_close()
+    segments = window.preferences.closing
+    assert segments.value() == TRAY
+    segments.group.button(segments.values.index(ASK)).click()
+    asked = answer(monkeypatch, QDialog.DialogCode.Rejected)
+    window.close()
+    assert asked and window.settings.value("close") == ASK and window.isVisible()
+
+
+def test_an_unknown_kept_choice_asks(window, monkeypatch):
+    window.settings.setValue("close", "something else")
+    asked = answer(monkeypatch, QDialog.DialogCode.Rejected)
+    window.close()
+    assert asked and window.isVisible()
+
+
+@pytest.mark.parametrize("writing", (False, True))
+@pytest.mark.parametrize("choice", (ASK, QUIT, TRAY))
+def test_with_the_installer_open_the_x_leaves_everything_as_it_is(window, monkeypatch, choice, writing):
+    """Qt holds back the X of a window behind the installer; a close from elsewhere neither exits nor hides."""
+    asked = answer(monkeypatch, CloseQuestion.EXIT)
+    window.settings.setValue("close", choice)
+    window.open_installer()
+    installer, warned = window.installer, []
+    installer.warn_busy = lambda: warned.append(1)
+    if writing:
+        installer.page(3).job = type("Job", (), {"finished": False, "poll": lambda self: []})()
+    window.close()
+    QTest.qWait(50)
+    assert not asked and not window.exiting and window.isVisible() and installer.isVisible()
+    assert bool(warned) == writing
+    installer.page(3).job = None
+    installer.reject()
+    wait(lambda: window.installer is None)
+
+
+def test_exit_in_the_tray_menu_does_not_ask(window, monkeypatch):
+    asked = answer(monkeypatch, QDialog.DialogCode.Rejected)
+    next(a for a in window.menu.actions() if a.text() == "Sair").trigger()
+    assert not asked and window.exiting and not window.isVisible()
+
+
+def test_windows_ending_the_session_does_not_ask(window, monkeypatch):
+    asked = answer(monkeypatch, QDialog.DialogCode.Rejected)
+    monkeypatch.setattr(QApplication, "isSavingSession", lambda self: True)
+    window.close()
+    assert not asked and not window.exiting
+    window.shutdown()                       # what the end of the session does next, by aboutToQuit
+    assert window.exiting and not window.isVisible()
+
+
+def test_the_question_has_both_ways_out_and_enter_goes_on_in_the_background(window):
+    question = CloseQuestion(window)
+    assert question.yes.isDefault() and not question.exit.isDefault() and not question.again.isChecked()
+    assert [question.yes.text(), question.exit.text()] == ["Continuar em segundo plano", "Sair"]
+    for click, result in ((question.exit.click, CloseQuestion.EXIT), (question.yes.click, QDialog.DialogCode.Accepted),
+                          (lambda: QTest.keyClick(question, Qt.Key.Key_Escape), QDialog.DialogCode.Rejected)):
+        question.open()
+        click()
+        assert not question.isVisible() and question.result() == result
+    question.deleteLater()
+
+
 def test_version_is_the_same_everywhere():
     import tomllib
     from pathlib import Path
@@ -709,7 +841,7 @@ def test_battery_by_bluetooth(window):
     window.controller.accept(Status(False, battery=Battery(60, False, exact=False), bluetooth=True))
     wait(lambda: window.battery.percent.text() == "60–69%")
     assert window.battery.state.text() == "Em uso" and "Bluetooth" in window.battery.estimate.text()
-    assert "Bluetooth" in window.device.hint.text() and window.battery.installer.isHidden()
+    assert "Bluetooth" in window.firmware.controller.state.text() and window.battery.installer.isHidden()
     wait(lambda: len(window.battery.chart.readings) == 1)       # too coarse for the history
 
 

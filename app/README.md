@@ -7,15 +7,17 @@ English, Portuguese, Spanish, German and Simplified Chinese.
 
 - **Panel**: battery level by the clock, history, time remaining, time until the charge is complete, a battery health
   estimate, low-battery warnings with the time left, alerts when the controller connects or disconnects, and a
-  button, stick and vibration test, with a circularity test for each stick. With the controller plugged in by cable, it changes the dead zone of each stick and
-  the turbo of each button. It also works with the controller paired by Bluetooth, where the level comes in 10% steps.
+  button, stick and vibration test, with a circularity test for each stick. With the controller plugged in by cable, it shows
+  the battery while it charges and changes the dead zone of each stick and trigger and the turbo of each button. A
+  **Firmware** tab shows the version of the dongle and the controller and the patches this program wrote. It also works with the controller paired by Bluetooth, where the level comes in 10% steps.
 - **Installer**: installs the official firmware on the dongle, with or without the battery patch, and on the controller,
   with optional patches that block the turbo shortcut or make the LED show the battery level.
 
 The dongle's original firmware does not report the battery, so seeing it through the dongle needs the patch, and so do the
 connection alerts. The panel never changes the controller's firmware; only the installer does, when you choose the
 controller. By cable, the panel only changes its dead zone and turbo settings, which HOME + START on the controller sets back
-to the factory ones.
+to the factory ones. The controller does not report which patches it has, so the panel shows the ones this program last
+wrote to it on this computer.
 
 ## What you need
 
@@ -24,9 +26,10 @@ to the factory ones.
 | To | You need |
 |---|---|
 | See the battery through the dongle | The dongle with the battery patch |
+| See the battery while the controller charges by cable | A USB data cable, in XInput mode. No patch |
 | See the battery over Bluetooth | The controller in Bluetooth mode (**HOME + B**), paired as "Wireless Controller". No dongle or patch |
 | Test the controller | XInput mode, or Bluetooth as above |
-| Change the dead zone and the turbo | The controller plugged into the PC by a USB data cable, in XInput mode |
+| Change the dead zones and the turbo | The controller plugged into the PC by a USB data cable, in XInput mode |
 | Install the dongle firmware or the patch | The dongle, an internet connection and administrator rights |
 | Install the controller firmware or its patches | The controller with the V70 firmware, a USB data cable, an internet connection and administrator rights |
 
@@ -46,9 +49,9 @@ to the factory ones.
 
 ## Installing the firmware
 
-Extract the zip, run `NovaLite.exe`, go to **Dongle** and click **Install firmware**. In the first step, choose **Dongle** or
-**Controller**. The patches are in the menu at the bottom of that step, all off by default. Only the step that writes the firmware
-asks for administrator rights.
+Extract the zip, run `NovaLite.exe`, go to **Firmware** and click **Install firmware** under the device you want to write.
+The patches are in the first step, all off by default, with a summary of the firmware that will be written. If this program
+already wrote the same choice, it says so. Only the step that writes the firmware asks for administrator rights.
 
 ### The controller
 
@@ -56,9 +59,11 @@ The installer writes the official V70, alone or with these patches:
 
 - **Block the turbo shortcut**: M + button and M twice no longer change the turbo. The turbo is still set in the panel's
   **Controller** tab, by cable.
-- **LED**, in one of two modes. **Stepped alerts**: the LED keeps the mode color and blinks twice every 10 s at 25% battery or
-  less, every 7 s at 15% or less and every 4 s at 5% or less. **Color by battery**: the LED color shows the level instead of the
-  mode color (green above 50%, yellow up to 50%, orange up to 25%, red up to 10%), with the same alerts.
+- **LED**, in one of two modes. **Stepped alerts**: the LED keeps the mode color and blinks twice once at 50% battery, then
+  every 5 min from 25% and every 90 s from 10%. **Color by battery**: the LED color shows the level instead of the mode color
+  and changes little by little, from green with a full battery to yellow near half and red at the end. At 10% or less, it
+  blinks twice every 90 s. In both modes, the level the LED shows only goes down while the battery drains, and goes back up
+  after charging, so the LED does not flicker when the reading wobbles.
 
 The patches do not change the shutdown that protects an empty battery. HOME + START does not undo them; installing the firmware
 again does.
@@ -68,8 +73,8 @@ again does.
    D-pad) and plug the cable back in; let go when the light goes off. The shortcut only works in the first 5 seconds after the
    controller turns on, so it has to be really off.
 3. If Windows offers to format a disk called "UBOOT", click **Cancel**.
-4. At the end, the controller restarts by itself. The installer cannot tell by cable which patches it has: to check the turbo
-   patch, press M + a button and see that the turbo does not change.
+4. At the end, the controller restarts by itself. The controller does not report which patches it has: the **Firmware** tab
+   shows the ones this program wrote. To check the turbo patch, press M + a button and see that the turbo does not change.
 
 ### Files from GameSir
 
@@ -97,7 +102,7 @@ To remove the patches, install the firmware again with them turned off.
 - The installer only writes files with a known SHA-256: the official V16 or V70, or one of their patched versions, each only on
   its own device.
 - It stops if it finds a device other than the one you chose, more than one device, or a file that does not match the device.
-- The panel only sends three read-only queries to the dongle and, during the test, the vibration. To tell the dongle from the controller plugged in by cable, which look the same to Windows, it first sends each one a read-only query. By cable, the controller only gets its settings read, and written or saved when you click **Apply**, **Undo** or **Save**. Battery readings stay on your computer.
+- The panel only sends three read-only queries to the dongle and, during the test, the vibration. To tell the dongle from the controller plugged in by cable, which look the same to Windows, it first sends each one a read-only query. By cable, the controller gets read-only queries for its battery, its settings and, on the **Firmware** tab, its version; its settings are only written or saved when you click **Apply**, **Undo** or **Save**. Battery readings stay on your computer.
 - It only uses the internet to download those files and, when you click **Check for updates**, to ask GitHub for the latest version.
 
 ## Battery health

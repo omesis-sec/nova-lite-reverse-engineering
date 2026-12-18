@@ -23,22 +23,23 @@ TEXTS = {
         "V70 固件，去掉连发快捷键（M + 按键和连按两次 M）。连发仍可在“手柄”页通过数据线设置。",
     "Firmware oficial V70": "官方 V70 固件",
     "Patch do LED: alertas em degraus": "LED 补丁：分级提醒",
-    "Firmware V70 com o aviso de bateria fraca em degraus: mais frequente conforme a bateria cai.":
-        "V70 固件，低电量提醒分级：电量越低，提醒越频繁。",
+    "Firmware V70 com o aviso de bateria fraca: uma vez em 50%, a cada 5 min a partir de 25% e a cada 90 s a partir de 10%.":
+        "V70 固件，低电量提醒：50% 时一次，25% 起每 5 分钟一次，10% 起每 90 秒一次。",
     "Patch do LED: cor pela bateria": "LED 补丁：按电量显示颜色",
-    "Firmware V70 com a cor do LED pelo nível da bateria e o aviso de bateria fraca em degraus.":
-        "V70 固件，LED 颜色随电量变化，低电量提醒分级。",
+    "Firmware V70 com a cor do LED pelo nível da bateria, mudando aos poucos, e o aviso só com 10% ou menos.":
+        "V70 固件，LED 颜色随电量逐渐变化，仅在 10% 或以下时提醒。",
     "Patch do turbo e do LED: alertas em degraus": "连发和 LED 补丁：分级提醒",
-    "Firmware V70 sem os atalhos do turbo e com o aviso de bateria fraca em degraus.": "V70 固件，去掉连发快捷键，低电量提醒分级。",
+    "Firmware V70 sem os atalhos do turbo e com o aviso de bateria fraca: uma vez em 50%, a cada 5 min a partir de 25% e a cada 90 s a partir de 10%.":
+        "V70 固件，去掉连发快捷键，低电量提醒：50% 时一次，25% 起每 5 分钟一次，10% 起每 90 秒一次。",
     "Patch do turbo e do LED: cor pela bateria": "连发和 LED 补丁：按电量显示颜色",
-    "Firmware V70 sem os atalhos do turbo, com a cor do LED pelo nível da bateria e o aviso em degraus.":
-        "V70 固件，去掉连发快捷键，LED 颜色随电量变化，提醒分级。",
+    "Firmware V70 sem os atalhos do turbo, com a cor do LED pelo nível da bateria e o aviso só com 10% ou menos.":
+        "V70 固件，去掉连发快捷键，LED 颜色随电量变化，仅在 10% 或以下时提醒。",
     "Alertas em degraus": "分级提醒",
-    "O LED fica na cor do modo. Com 25% de bateria ou menos, ele pisca duas vezes a cada 10 s; com 15% ou menos, a cada 7 s; com 5% ou menos, a cada 4 s.":
-        "LED 保持模式颜色。电量 25% 或以下时，每 10 秒闪两下；15% 或以下时，每 7 秒；5% 或以下时，每 4 秒。",
+    "O LED fica na cor do modo. Quando a bateria chega a 50%, ele pisca duas vezes, uma única vez. A partir de 25%, pisca a cada 5 min, e a partir de 10%, a cada 90 s.":
+        "LED 保持模式颜色。电量降到 50% 时闪两下，只闪这一次。从 25% 起每 5 分钟闪一次，从 10% 起每 90 秒闪一次。",
     "Cor pela bateria": "按电量显示颜色",
-    "A cor do LED mostra a bateria no lugar da cor do modo: verde acima de 50%, amarelo até 50%, laranja até 25% e vermelho até 10%. Os avisos são os mesmos dos alertas em degraus.":
-        "LED 颜色显示电量，取代模式颜色：50% 以上绿色，50% 及以下黄色，25% 及以下橙色，10% 及以下红色。提醒与分级提醒相同。",
+    "A cor do LED mostra a bateria no lugar da cor do modo e muda aos poucos: verde com a bateria cheia, amarelo perto da metade e vermelho no fim. Ela só volta ao verde depois de carregar. Com 10% ou menos, o LED pisca duas vezes a cada 90 s.":
+        "LED 颜色显示电量，取代模式颜色，并逐渐变化：满电时绿色，一半左右黄色，快没电时红色。充电后才会变回绿色。电量 10% 或以下时，LED 每 90 秒闪两下。",
     "O servidor enviou um arquivo inesperado.": "服务器发送了意外的文件。",
     "O arquivo baixado não é o esperado e foi descartado.": "下载的文件与预期不符，已丢弃。",
     "O download foi interrompido.": "下载已中断。",
@@ -99,7 +100,6 @@ TEXTS = {
     "Dongle não conectado. Você pode preparar os arquivos mesmo assim.": "接收器未连接。您仍可先准备文件。",
     "Dongle conectado: {about}": "接收器已连接：{about}",
     "O patch de bateria será removido": "电量补丁将被移除",
-    "Para continuar vendo a bateria no painel, ative o patch no rodapé.": "若要继续在面板中查看电量，请在底部启用补丁。",
     "A versão conhecida de {file} não está nessa pasta.": "该文件夹中没有已知版本的 {file}。",
     "Salvar firmware": "保存固件",
     "Desconecte o dongle do computador.": "从电脑上拔下接收器。",
@@ -114,10 +114,6 @@ TEXTS = {
     "Avançar": "下一步",
     "Concluir": "完成",
     "Fechar": "关闭",
-    "Sem patch": "不使用补丁",
-    "Patch de bateria: ativado": "电量补丁：开",
-    "Patch de bateria: desativado": "电量补丁：关",
-    "Com o patch de bateria": "包含电量补丁",
     "Baixando o firmware da GameSir…": "正在从 GameSir 下载固件…",
     "Baixando a ferramenta de gravação da GameSir…": "正在从 GameSir 下载刷写工具…",
     "Salvo em {path}": "已保存到 {path}",
@@ -264,7 +260,6 @@ TEXTS = {
     "Se o dongle tiver o patch de bateria, ele será removido": "如果接收器装有电量补丁，补丁将被移除",
     "Escolha o firmware": "选择固件",
     "Dongle conectado. Ligue o controle para ver a versão.": "接收器已连接。打开手柄即可查看版本。",
-    "Instale o firmware oficial, com ou sem o patch de bateria.": "安装官方固件，可选电量补丁。",
     "Conecte o dongle USB ao computador.": "将 USB 接收器插入电脑。",
     "Ligue o controle para ler os dados do dongle.": "打开手柄即可读取接收器信息。",
     "Ligue o controle para ver a bateria.": "打开手柄即可查看电量。",
@@ -276,9 +271,7 @@ TEXTS = {
     "Conecte o dongle USB ou ligue o controle por Bluetooth.": "插入 USB 接收器，或通过蓝牙连接手柄。",
     "Controle por Bluetooth": "手柄（蓝牙）",
     "Por Bluetooth, o nível vem em faixas de 10% e não entra no histórico.": "蓝牙模式下电量以 10% 为区间，不计入历史记录。",
-    "O controle está conectado por Bluetooth.": "手柄已通过蓝牙连接。",
     "Controle pelo cabo": "手柄（有线）",
-    "O controle está conectado pelo cabo.": "手柄已通过数据线连接。",
     "a ferramenta de gravação não respondeu": "写入工具没有响应",
     "Ícone perto do relógio": "时钟旁的图标",
     "Número": "数字",
@@ -305,15 +298,31 @@ TEXTS = {
     "Já pode tirar o cabo.": "现在可以拔下线缆了。",
     "O painel continua aberto": "面板仍在运行",
     "Ele fica perto do relógio. Para encerrar, use Sair no menu do ícone.": "它在时钟旁。要退出，请在图标菜单中选择“退出”。",
+    "Fechar o painel?": "关闭面板？",
+    "Em segundo plano, ele fica perto do relógio e continua avisando sobre a bateria.":
+        "在后台时，它留在时钟旁，并继续发送电池提醒。",
+    "Continuar em segundo plano": "在后台继续运行",
+    "Não perguntar de novo": "不再询问",
+    "Ao fechar a janela": "关闭窗口时",
+    "Perguntar": "询问",
+    "Segundo plano": "后台",
+    "Em segundo plano, ele fica perto do relógio, como ao minimizar.":
+        "在后台时，它留在时钟旁，与最小化时相同。",
     "Registro de erros": "错误日志",
     "Para relatar um problema, envie o arquivo {file} desta pasta.": "报告问题时，请发送此文件夹中的 {file} 文件。",
-    "Pelo cabo, o painel não lê a bateria.": "通过数据线连接时，面板不读取电池。",
+    "Como é calculado": "计算方式",
+    "O tempo restante soma, faixa a faixa de 10%, a mediana do tempo que cada uma levou nas descargas anteriores, só com o controle ligado. Sem histórico, usa o ritmo atual (estimativa inicial). O tempo até a carga completa faz o mesmo com as cargas e só aparece depois de uma carga completa registrada.":
+        "剩余时间按每 10% 一段累加，每段取以往放电中该段所用时间的中位数，只计算手柄开机的时间。没有历史记录时，按当前速度估算（初步估算）。充满所需时间用以往的充电同样计算，记录到一次完整充电后才会显示。",
     "pelo cabo, sem a bateria": "有线连接，无电池读数",
     "Dongle: controle desligado": "Dongle：手柄已关闭",
     "Ajustes do controle": "手柄设置",
     "Os ajustes aparecem com o controle ligado ao PC por um cabo de dados.": "用数据线将手柄连接到电脑后，这里会显示设置。",
     "Zona morta: até a interna, o movimento do analógico é ignorado; com a externa, ele chega ao máximo antes da borda.":
         "死区：内死区以内的摇杆移动会被忽略；有外死区时，摇杆在到达边缘之前就达到最大值。",
+    "Analógicos": "摇杆",
+    "Gatilhos": "扳机",
+    "Até a interna, o gatilho não reage; com a externa, ele chega ao máximo antes do fim do curso.":
+        "内死区以内扳机不会响应；有外死区时，扳机在按到底之前就达到最大值。",
     "{stick}: zona morta interna": "{stick}：内死区",
     "{stick}: zona morta externa": "{stick}：外死区",
     "Interna": "内",
@@ -324,8 +333,8 @@ TEXTS = {
     "Desfazer": "撤销",
     "Salvar": "保存",
     "Salvar no controle": "保存到手柄",
-    "Aplicar muda o controle na hora: teste os analógicos acima. Desfazer volta ao que ele tinha quando o cabo foi ligado. Segurar HOME + START no controle volta aos ajustes de fábrica.":
-        "应用会立即更改手柄：可在上方测试摇杆。撤销会恢复到插上数据线时的设置。在手柄上长按 HOME + START 可恢复出厂设置。",
+    "Aplicar muda o controle na hora: teste os analógicos e os gatilhos acima. Desfazer volta ao que ele tinha quando o cabo foi ligado. Segurar HOME + START no controle volta aos ajustes de fábrica.":
+        "应用会立即更改手柄：可在上方测试摇杆和扳机。撤销会恢复到插上数据线时的设置。在手柄上长按 HOME + START 可恢复出厂设置。",
     "Sem salvar, o controle pode voltar ao que era quando desligar, ou guardar a mudança mesmo assim.":
         "如果不保存，手柄关机后可能恢复原样，也可能仍然保留更改。",
     "Lendo os ajustes do controle…": "正在读取手柄设置…",
@@ -362,9 +371,6 @@ TEXTS = {
     "Firmware oficial V70 conferido.": "官方 V70 固件已验证。",
     "Firmware original V70 reconhecido.": "已识别原版 V70 固件。",
     "Gravar no controle": "写入手柄",
-    "LED": "LED",
-    "LED: {mode}": "LED：{mode}",
-    "LED original": "原版 LED",
     "Nada é gravado no controle nesta etapa.": "此步骤不会向手柄写入任何内容。",
     "No firmware oficial, o atalho M + botão também liga e desliga o turbo.": "使用官方固件时，M + 按键快捷键也能开关连发。",
     "Não desconecte nem mexa no controle": "请勿拔下或触碰手柄",
@@ -376,8 +382,6 @@ TEXTS = {
         "手柄报告的是 {version}（{name}），不是写入的 V70。请重新写入。",
     "O controle reinicia sozinho depois da gravação. Deixe o cabo conectado; se ele não aparecer em alguns segundos, ligue-o pelo botão HOME.":
         "写入后手柄会自动重启。请保持数据线连接；如果几秒后仍未出现，请按 HOME 键开机。",
-    "Patches: desativados": "补丁：关",
-    "Patches: {names}": "补丁：{names}",
     "Procurando o controle pelo cabo…": "正在查找有线连接的手柄…",
     "Segure M + B + X (o M fica abaixo do direcional) e conecte o cabo direto numa porta USB do computador, sem hub.":
         "按住 M + B + X（M 在方向键下方），把数据线直接插到电脑的 USB 口，不要经过集线器。",
@@ -393,4 +397,45 @@ TEXTS = {
         "手柄已处于更新模式，但之前未确认它的版本。不会写入任何内容。要退出此模式，请按住 HOME 键约 10 秒；然后正常开机并用数据线连接，再回到这一步。",
     "O controle não respondeu pelo cabo. Nada será gravado. Conecte-o ligado, com um cabo de dados, direto no computador.":
         "手柄没有通过数据线响应。不会写入任何内容。请在开机状态下用数据线直接连接电脑。",
+    "Esta escolha já foi gravada por este app no controle em {date}. Você pode gravar de novo, se quiser.":
+        "本程序已于 {date} 将此选择写入手柄。如有需要，可以再次写入。",
+    "Esta escolha já foi gravada por este app no dongle em {date}. Você pode gravar de novo, se quiser.":
+        "本程序已于 {date} 将此选择写入接收器。如有需要，可以再次写入。",
+    "LED da 0.6.0: alertas em degraus": "0.6.0 版 LED：分级提醒",
+    "LED da 0.6.0: cor pela bateria": "0.6.0 版 LED：按电量显示颜色",
+    "Patch do turbo e LED da 0.6.0: alertas em degraus": "连发补丁和 0.6.0 版 LED：分级提醒",
+    "Patch do turbo e LED da 0.6.0: cor pela bateria": "连发补丁和 0.6.0 版 LED：按电量显示颜色",
+    "LED pela bateria": "LED 电量指示",
+    "O LED fica como no firmware oficial.": "LED 与官方固件相同。",
+    "O dongle já está com o firmware oficial V16. Você pode gravar de novo, se quiser.": "接收器已是官方 V16 固件。如有需要，可以再次写入。",
+    "O dongle já está com o patch de bateria. Você pode gravar de novo, se quiser.": "接收器已有电量补丁。如有需要，可以再次写入。",
+    "Original": "原版",
+    "Para continuar vendo a bateria no painel, ative o patch de bateria acima.": "若要继续在面板中查看电量，请在上方启用电量补丁。",
+    "Patches": "补丁",
+    "Será gravado": "将写入",
+    "Tira os atalhos do turbo (M + botão e M duas vezes). O turbo continua na aba Controle, pelo cabo.":
+        "去掉连发快捷键（M + 按键和连按两次 M）。连发仍可在“手柄”页通过数据线设置。",
+    "Versão": "版本",
+    "Procurando o controle…": "正在查找手柄…",
+    "Controle conectado pelo cabo": "手柄已通过数据线连接",
+    "Controle conectado pelo dongle": "手柄已通过接收器连接",
+    "Controle conectado por Bluetooth": "手柄已通过蓝牙连接",
+    "Controle não conectado": "手柄未连接",
+    "Para ler a versão, conecte o controle ao computador pelo cabo USB.": "要读取版本，请用 USB 数据线将手柄连接到电脑。",
+    "Não informada": "未提供",
+    "O controle não respondeu. Clique em Atualizar para perguntar de novo.": "手柄没有响应。点击“刷新”重新询问。",
+    "Lendo…": "正在读取…",
+    "Gravada por este app em {date}. Conecte o cabo para ler a versão do controle.": "本程序于 {date} 写入。连接数据线可读取手柄的版本。",
+    "Não lida": "未读取",
+    "Não informados": "未提供",
+    "Este app ainda não gravou o controle neste computador. O controle não informa os patches.": "本程序尚未在这台电脑上写入过手柄。手柄不会报告补丁。",
+    "Desconhecidos": "未知",
+    "Nenhum (firmware oficial)": "无（官方固件）",
+    "Gravado por este app em {date}. O controle não informa os patches.": "本程序于 {date} 写入。手柄不会报告补丁。",
+    "Última gravação por este app": "本程序最近一次写入",
+    "Nenhuma neste computador": "这台电脑上没有",
+    "Imagem desconhecida": "未知镜像",
+    "Em {date}, às {time}.": "{date} {time}。",
+    "Firmware oficial V16, com ou sem o patch de bateria.": "官方 V16 固件，可选电量补丁。",
+    "Firmware oficial V70, com ou sem os patches do turbo e do LED.": "官方 V70 固件，可选连发和指示灯补丁。",
 }

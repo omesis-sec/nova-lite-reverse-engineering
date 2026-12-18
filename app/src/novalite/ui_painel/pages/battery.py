@@ -25,7 +25,7 @@ def state_text(status):
     if status is None:
         return tr("Procurando o dongle…")
     if status.battery is None:
-        if status.cable:           # then a dongle, if any, has no controller
+        if status.cable:           # its battery has not come yet; then a dongle, if any, has no controller
             return tr("Controle pelo cabo")
         if not status.connected:
             return tr("Dongle não conectado")
@@ -43,8 +43,8 @@ def hint_text(status):
         return ""
     if status.battery is not None:
         return "" if status.battery.exact else tr("Por Bluetooth, o nível vem em faixas de 10% e não entra no histórico.")
-    if status.cable:
-        return tr("Pelo cabo, o painel não lê a bateria.")
+    if status.cable:               # the state says it; the battery comes with the next reading
+        return ""
     if not status.connected:
         return tr("Conecte o dongle USB ou ligue o controle por Bluetooth.")
     if status.patch == dongle.ORIGINAL:
@@ -57,7 +57,8 @@ def _guess(text, estimate):
 
 
 def charge_text(battery, charge):
-    """The time to a full charge, only while charging through the dongle and only when there is one to show."""
+    """The time to a full charge, only while charging with an exact level (through the dongle or by cable) and only when
+    there is one to show."""
     if battery is None or not battery.charging or not battery.exact or charge is None or charge.seconds < 60:
         return ""
     return _guess(tr("Carga completa em cerca de {time}", time=duration(charge.seconds)), charge)
@@ -154,6 +155,15 @@ class BatteryPage(Page):
         row.addLayout(column, 1)
         row.addWidget(self.cycles)
         self.box.addLayout(row)
+        self.box.addSpacing(Space.L)
+        column = QVBoxLayout()
+        column.setSpacing(2)
+        column.addWidget(Text(tr("Como é calculado"), "strong"))
+        column.addWidget(Text(tr("O tempo restante soma, faixa a faixa de 10%, a mediana do tempo que cada uma levou nas "
+                                 "descargas anteriores, só com o controle ligado. Sem histórico, usa o ritmo atual "
+                                 "(estimativa inicial). O tempo até a carga completa faz o mesmo com as cargas e só "
+                                 "aparece depois de uma carga completa registrada."), "caption", 2))
+        self.box.addLayout(column)
         self.set_status(None)
 
     def set_status(self, status):

@@ -89,42 +89,88 @@ TURBO_LOCK = Image(
     turbo_lock=True,
 )
 
-# Controller V70, the LED by the battery level, in one of two modes (never both). Research: t80c (t80c_resultado.md
-# sections 2 and 4; bytes from t80c/degraus.json and t80c/cor_bateria.json). Both modes reuse the percentage the firmware
-# already keeps (RAM 0x43D9) and only change the LED policy of zikway_task, after the battery is classified: the
-# low battery classification, the protection event under 3301 mV (0%) and the shutdown callback stay as they were.
-# The warning is the original one (FC2000, two blinks of 500 ms), now by percentage and more often as the level drops:
-# every 10 s at 16-25%, 7 s at 6-15% and 4 s at 0-5%, never while charging. Two functions with no callers hold the new code.
-#   0x01E3CAF2: r0 = [r11+0x154]   -> goto 0x01E424C0   guard: charge state 0/3/4 and percentage <= 25, else no warning
-#   0x01E3CB08: r1 = 10001         -> goto 0x01E47968   interval: 10001/7001/4001 ms by percentage
-#   0x01E424C0 (heap_strdup_nullable, 46 bytes) and 0x01E47968 (soft_float64_is_unordered, 64 bytes): the new code
-# Steps keeps the mode color between warnings. The color selector at 0x01E47982 is written in both modes, but only
-# the color mode jumps to it:
-#   0x01E3CAE2: r0 = 0; r1 = r3    -> goto 0x01E47982   color: green > 50%, yellow 26-50, orange 11-25, red <= 10
-LED_WARNING_EDITS = (
-    Edit(0x3C9D2, "129917d751cbc1ebc35fe657f91071f10a7896222d235cc336d89dc26afc8356", bytes.fromhex("c0eae52c")),
-    Edit(0x3C9E8, "18b5ddbcc371d9b1c2497a53e4bc4062ecc63e99b8de62f7a4e6c8eb7c541ffa", bytes.fromhex("c0ea2e57")),
-    Edit(0x423A0, "61070d2187f37109aaa8a1fde73af2a6c38f4bd6ba6b872855c84903e708c3f9", bytes.fromhex(
-        "d1ecb40500fc0908" "00f8070200f80504" "784900fc0232ffea" "11d3ffea4cd30000" "0000000000000000" "000000000000")),
+# Controller V70, the LED v2 by the battery level, in one of two modes: never both, and never on top of the LED of
+# 0.6.0 (its hashes are in history.PAST now). Research: t90a (re/instalador_controle/t90a_resultado.md; color from
+# t90a/cor_bateria_v2.json, app.bin SHA-256 in t90a/hashes.json) and, for steps, t90b (t90b_resultado.md; bytes from
+# t90b/degraus_v2b.json, which adds the single warning at 50% and leaves color untouched). Each mode is made on the
+# original V70. Both reuse the percentage the firmware already keeps (RAM 0x43D9, b[r7+9]) and only change the LED
+# policy of zikway_task: the low battery classification, the protection event under 3301 mV (0%) and the shutdown
+# callback stay as they were.
+#
+# The shown level q is one byte that was free in the frame of zikway_task: sp+0xB8. The frame is 0xBC bytes and is
+# never freed (the task does not return); the color palette below it writes sp+0xAC..0xB7 and the next object starts
+# at sp+0xB9 (t90a section 3). q starts at 100, takes min(q, percentage) while discharging and goes back to 100 when
+# charging or full, so the LED never goes back up during a discharge. When q falls past 25 or past 10, the time of the
+# last warning (r11+0x1FC) is zeroed, and the original guard for a zero time gives the first warning at once.
+#
+# The warning is the original one (FC2000, two blinks of 500 ms), never while charging. Steps: once when q falls past
+# 50 (if still > 25), then from q <= 25 every > 300 s, or > 90 s at q <= 10. Color: only at q <= 10, every > 90 s.
+# The 50% warning keeps no new state: when q falls past 50, the time of the last warning becomes 0xFFFFFFFF, a value
+# the 31-bit clock never gives; between 26 and 50 only that value fires, and the warning overwrites it with the time,
+# so it never repeats. Falling past 25 or 10 zeroes it as before. The elapsed time is masked to 31 bits, as the
+# clock (0x177E) gives it. In color mode, the mode color becomes
+#   R = min(255, 4 (100 - q)), G = min(255, 4 max(0, q - 10)), B = 0
+# at most 4/255 per point, with no jump at 50, 25 or 10%.
+#
+#   0x01E3BE7A: r0 = r11 + 0x748   -> goto 0x01E22EB6   task start: the same instruction, then q = 100
+#   0x01E3C936: call 0x177E        -> goto 0x01E47968   each pass, after the battery sample: update q, the same call
+#   0x01E3CAF2..0x01E3CB10 (30 bytes)                   guard by q, first warning in a range; interval at 0x01E424C0
+#   0x01E3CAE2: r0 = 0; r1 = r3    -> goto 0x01E22EC4   color mode only: the gradient, back to led_set_static_color
+#   steps: the hook at 0x01E3C936 goes to 0x01E22EC4 first (the crossing of 50), then to the same update of q; the
+#   guard dispatches by range at 0x01E28226 and checks the 0xFFFFFFFF mark at 0x01E4749A
+# The new code takes three places with no entries (t90a section 4): 0x01E47968 (soft_float64_is_unordered, 64 bytes:
+# q), 0x01E424C0 (heap_strdup_nullable, 46 bytes: the interval, and the end of the gradient) and 0x01E22EB6 (54 bytes,
+# the format_string_to_bounded_buffer family: the task start, the gradient or the crossing of 50, the clock call).
+# Steps also takes two dead fragments with no entry (t90b section 3): 0x01E28226 (18 bytes, after the rti of
+# rtos_start_scheduler_interrupts) and 0x01E4749A (16 bytes, before prng_lcg64_next_nonnegative). T (0x38364) touches
+# none of these bytes.
+LED_SHARED_EDITS = (
+    Edit(0x3BD5A, "634d14d1f6ab4108123631c290b7224b5b03640222f312458dbd1b799c998036", bytes.fromhex("ffea1c38")),
     Edit(0x47848, "16626875c2099b1370ea760a6095ebe92571f2e7ee77c935607324b3c4f7c81c", bytes.fromhex(
-        "7a4941e0112702fc" "061e41e0591b02fc" "020a41e0a10fffea" "c5a8784960e07f1c"
-        "00fc0b64e1e07f18" "00fc0732c1ff0020" "fc0000fc021460e0" "7f184020ffea9fa8")),
+        "d1ecb804005bd1ec" "b405f83f00fc0402" "5824dee9b8000492" "7849dce9b81001e9"
+        "0d00dee9b80081fc" "0914422b81fc0132" "423a02e903004020" "d1ecbd0ffeea9eda")),
 )
-LED_COLOR_EDIT = Edit(0x3C9C2, "17f143b2f244325054fdaa4614fa00a9b1f5891c41647284b74cc1029563c9cc",
-                      bytes.fromhex("c0ea4e57"))
-LED_EDITS = {"steps": LED_WARNING_EDITS, "color": (LED_COLOR_EDIT,) + LED_WARNING_EDITS}
+LED_STEPS_EDITS = LED_SHARED_EDITS + (
+    Edit(0x22D96, "e716faf108a6b885b0692232389b5dc4428564a89c9b27b39bbee042d573ba91", bytes.fromhex(
+        "00e148b75924dee9" "b810c0eaddc7d1ec" "b804004bdce9b810" "81fc0764784900fc" "046440e0ffffd1ec"
+        "bd0fc1ea42258eea" "4bf4c0ea27cd")),
+    Edit(0x28106, "c90b360ce1cc4418c73f1001998491f3bf0f69d94bbf078e725c5e2f3104327d", bytes.fromhex(
+        "02fc05320442c0ea" "48d1c0ea6ea4c0ea" "31f9")),
+    Edit(0x3C816, "e186d951dee6ea7dfea188c0f9a656e809f40af199edbf26c3d7cf980082ce0b", bytes.fromhex("ffeac532")),
+    Edit(0x3C9D2, "07b356a96f8fef6061b520588bf0f6098821fdf1a25a78f1656b050012252ca9", bytes.fromhex(
+        "d1ecb4050043f83d" "00fc3c02dce9b820" "02fc3864d1ecbc4f" "ffea8c5b0000")),
+    Edit(0x423A0, "61070d2187f37109aaa8a1fde73af2a6c38f4bd6ba6b872855c84903e708c3f9", bytes.fromhex(
+        "8dea5df9001fb83f" "dce9b820c1ff915f" "010002fc01140483" "c1ffe193040081e9" "0200ffea15d3ffea"
+        "46d300000000")),
+    Edit(0x4737A, "1cd6ca83b34f8bc9d913ebcac3e106ad72fd5b4821916501b05db1d191c243cd", bytes.fromhex(
+        "74f802feffea6aab" "ffea35ab00000000")),
+)
+LED_COLOR_EDITS = LED_SHARED_EDITS + (
+    Edit(0x3C816, "e186d951dee6ea7dfea188c0f9a656e809f40af199edbf26c3d7cf980082ce0b", bytes.fromhex("c0ea1758")),
+    Edit(0x22D96, "e716faf108a6b885b0692232389b5dc4428564a89c9b27b39bbee042d573ba91", bytes.fromhex(
+        "00e148b75924dee9" "b810c0eaddc7dce9" "b800412080fc0614" "412a091e11a291fc"
+        "01fe793f11a85a24" "201ec0eafbfa8eea" "4bf4c0ea27cd")),
+    Edit(0x3C9C2, "17f143b2f244325054fdaa4614fa00a9b1f5891c41647284b74cc1029563c9cc", bytes.fromhex("ffeaef31")),
+    Edit(0x3C9D2, "07b356a96f8fef6061b520588bf0f6098821fdf1a25a78f1656b050012252ca9", bytes.fromhex(
+        "d1ecb4050043f83d" "00fc3c02dce9b820" "02fc3814d1ecbc4f" "0442c0ead82c")),
+    Edit(0x423A0, "61070d2187f37109aaa8a1fde73af2a6c38f4bd6ba6b872855c84903e708c3f9", bytes.fromhex(
+        "8dea5df9001fb83f" "c1ff915f010081e9" "0200ffea1dd3ffea" "4ed300a290fc01fe"
+        "783f00b001194020" "ffeafdd20000")),
+)
+LED_EDITS = {"steps": LED_STEPS_EDITS, "color": LED_COLOR_EDITS}
 
 LED_STEPS = LedMode(
     id="steps",
     title=mark("Alertas em degraus"),
-    description=mark("O LED fica na cor do modo. Com 25% de bateria ou menos, ele pisca duas vezes a cada 10 s; "
-                     "com 15% ou menos, a cada 7 s; com 5% ou menos, a cada 4 s."),
+    description=mark("O LED fica na cor do modo. Quando a bateria chega a 50%, ele pisca duas vezes, uma única vez. "
+                     "A partir de 25%, pisca a cada 5 min, e a partir de 10%, a cada 90 s."),
 )
 LED_COLOR = LedMode(
     id="color",
     title=mark("Cor pela bateria"),
-    description=mark("A cor do LED mostra a bateria no lugar da cor do modo: verde acima de 50%, amarelo até 50%, "
-                     "laranja até 25% e vermelho até 10%. Os avisos são os mesmos dos alertas em degraus."),
+    description=mark("A cor do LED mostra a bateria no lugar da cor do modo e muda aos poucos: verde com a bateria "
+                     "cheia, amarelo perto da metade e vermelho no fim. Ela só volta ao verde depois de carregar. "
+                     "Com 10% ou menos, o LED pisca duas vezes a cada 90 s."),
 )
 
 
@@ -134,22 +180,26 @@ def _controller(id, title, description, result_sha256, turbo_lock, led):
                  tuple(sorted(edits, key=lambda e: e.offset)), turbo_lock, led)
 
 
+# The ids end in -v2, so a record of a writing never names the LED of 0.6.0 and this one the same way.
 LED_STEPS_IMAGE = _controller(
-    "controller-led-steps", mark("Patch do LED: alertas em degraus"),
-    mark("Firmware V70 com o aviso de bateria fraca em degraus: mais frequente conforme a bateria cai."),
-    "0a7ac035e2a6107876683aa78d3efe25b8eae811f2e85d252dff54d55f888b8b", False, "steps")
+    "controller-led-steps-v2", mark("Patch do LED: alertas em degraus"),
+    mark("Firmware V70 com o aviso de bateria fraca: uma vez em 50%, a cada 5 min a partir de 25% "
+         "e a cada 90 s a partir de 10%."),
+    "2dc473cf897d69b820bc4aa4a7517e7e9ff14926d82435f67ae44e0cda485ba2", False, "steps")
 LED_COLOR_IMAGE = _controller(
-    "controller-led-color", mark("Patch do LED: cor pela bateria"),
-    mark("Firmware V70 com a cor do LED pelo nível da bateria e o aviso de bateria fraca em degraus."),
-    "3880b4fd7ea74a5d75a52ebd6317f3ad714250e182aef4c24990635b29a140d0", False, "color")
+    "controller-led-color-v2", mark("Patch do LED: cor pela bateria"),
+    mark("Firmware V70 com a cor do LED pelo nível da bateria, mudando aos poucos, e o aviso só com 10% ou menos."),
+    "7c399864314d9aaa3ee29566213c6a8ab5f065546d3617bb240649e07eb04379", False, "color")
 TURBO_LOCK_LED_STEPS = _controller(
-    "controller-turbo-lock-led-steps", mark("Patch do turbo e do LED: alertas em degraus"),
-    mark("Firmware V70 sem os atalhos do turbo e com o aviso de bateria fraca em degraus."),
-    "ddf3b30f976d982d0bcf6da5cc1fd22d29232c0e904cd3744661c1f369aec29f", True, "steps")
+    "controller-turbo-lock-led-steps-v2", mark("Patch do turbo e do LED: alertas em degraus"),
+    mark("Firmware V70 sem os atalhos do turbo e com o aviso de bateria fraca: uma vez em 50%, "
+         "a cada 5 min a partir de 25% e a cada 90 s a partir de 10%."),
+    "8b388471b63e068c3f4d15fa8aa3dba242bdd1641564110b2d1cd6ba94bf69c3", True, "steps")
 TURBO_LOCK_LED_COLOR = _controller(
-    "controller-turbo-lock-led-color", mark("Patch do turbo e do LED: cor pela bateria"),
-    mark("Firmware V70 sem os atalhos do turbo, com a cor do LED pelo nível da bateria e o aviso em degraus."),
-    "15f57674ed4f4ca95cc4d9e264269a2b4fe98492a7d6e1efd084a4fdc4ae7e50", True, "color")
+    "controller-turbo-lock-led-color-v2", mark("Patch do turbo e do LED: cor pela bateria"),
+    mark("Firmware V70 sem os atalhos do turbo, com a cor do LED pelo nível da bateria "
+         "e o aviso só com 10% ou menos."),
+    "c18bc99a7694b25fde91d83f48629a7a03e0e6b2687d145b225d8486d13b9e4d", True, "color")
 
 ORIGINAL_V70 = Image(
     id="controller-original-v70",

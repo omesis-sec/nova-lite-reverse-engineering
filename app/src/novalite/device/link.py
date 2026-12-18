@@ -1,4 +1,4 @@
-"""The controller however it is connected: through the dongle or by Bluetooth. By cable it is only noticed (`Status.cable`)."""
+"""The controller however it is connected: through the dongle, by cable (`dongle.read_status`) or by Bluetooth."""
 from dataclasses import replace
 
 from . import ds4, dongle, hid, xinput

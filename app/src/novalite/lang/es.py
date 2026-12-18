@@ -28,23 +28,23 @@ TEXTS = {
         "Firmware V70 sin los atajos del turbo (M + botón y M dos veces). El turbo sigue en la pestaña Mando, por cable.",
     "Firmware oficial V70": "Firmware oficial V70",
     "Patch do LED: alertas em degraus": "Parche del LED: avisos escalonados",
-    "Firmware V70 com o aviso de bateria fraca em degraus: mais frequente conforme a bateria cai.":
-        "Firmware V70 con el aviso de batería baja escalonado: más frecuente a medida que baja la batería.",
+    "Firmware V70 com o aviso de bateria fraca: uma vez em 50%, a cada 5 min a partir de 25% e a cada 90 s a partir de 10%.":
+        "Firmware V70 con el aviso de batería baja: una vez al 50%, cada 5 min desde el 25% y cada 90 s desde el 10%.",
     "Patch do LED: cor pela bateria": "Parche del LED: color según la batería",
-    "Firmware V70 com a cor do LED pelo nível da bateria e o aviso de bateria fraca em degraus.":
-        "Firmware V70 con el color del LED según el nivel de batería y el aviso de batería baja escalonado.",
+    "Firmware V70 com a cor do LED pelo nível da bateria, mudando aos poucos, e o aviso só com 10% ou menos.":
+        "Firmware V70 con el color del LED según el nivel de batería, que cambia poco a poco, y el aviso solo con 10% o menos.",
     "Patch do turbo e do LED: alertas em degraus": "Parche del turbo y del LED: avisos escalonados",
-    "Firmware V70 sem os atalhos do turbo e com o aviso de bateria fraca em degraus.":
-        "Firmware V70 sin los atajos del turbo y con el aviso de batería baja escalonado.",
+    "Firmware V70 sem os atalhos do turbo e com o aviso de bateria fraca: uma vez em 50%, a cada 5 min a partir de 25% e a cada 90 s a partir de 10%.":
+        "Firmware V70 sin los atajos del turbo y con el aviso de batería baja: una vez al 50%, cada 5 min desde el 25% y cada 90 s desde el 10%.",
     "Patch do turbo e do LED: cor pela bateria": "Parche del turbo y del LED: color según la batería",
-    "Firmware V70 sem os atalhos do turbo, com a cor do LED pelo nível da bateria e o aviso em degraus.":
-        "Firmware V70 sin los atajos del turbo, con el color del LED según el nivel de batería y el aviso escalonado.",
+    "Firmware V70 sem os atalhos do turbo, com a cor do LED pelo nível da bateria e o aviso só com 10% ou menos.":
+        "Firmware V70 sin los atajos del turbo, con el color del LED según el nivel de batería y el aviso solo con 10% o menos.",
     "Alertas em degraus": "Avisos escalonados",
-    "O LED fica na cor do modo. Com 25% de bateria ou menos, ele pisca duas vezes a cada 10 s; com 15% ou menos, a cada 7 s; com 5% ou menos, a cada 4 s.":
-        "El LED mantiene el color del modo. Con 25% de batería o menos, parpadea dos veces cada 10 s; con 15% o menos, cada 7 s; con 5% o menos, cada 4 s.",
+    "O LED fica na cor do modo. Quando a bateria chega a 50%, ele pisca duas vezes, uma única vez. A partir de 25%, pisca a cada 5 min, e a partir de 10%, a cada 90 s.":
+        "El LED mantiene el color del modo. Cuando la batería llega al 50%, parpadea dos veces, una sola vez. Desde el 25%, parpadea cada 5 min, y desde el 10%, cada 90 s.",
     "Cor pela bateria": "Color según la batería",
-    "A cor do LED mostra a bateria no lugar da cor do modo: verde acima de 50%, amarelo até 50%, laranja até 25% e vermelho até 10%. Os avisos são os mesmos dos alertas em degraus.":
-        "El color del LED muestra la batería en lugar del color del modo: verde por encima del 50%, amarillo hasta el 50%, naranja hasta el 25% y rojo hasta el 10%. Los avisos son los mismos que en los avisos escalonados.",
+    "A cor do LED mostra a bateria no lugar da cor do modo e muda aos poucos: verde com a bateria cheia, amarelo perto da metade e vermelho no fim. Ela só volta ao verde depois de carregar. Com 10% ou menos, o LED pisca duas vezes a cada 90 s.":
+        "El color del LED muestra la batería en lugar del color del modo y cambia poco a poco: verde con la batería llena, amarillo cerca de la mitad y rojo al final. Solo vuelve al verde después de cargar. Con 10% o menos, el LED parpadea dos veces cada 90 s.",
     "O servidor enviou um arquivo inesperado.": "El servidor envió un archivo inesperado.",
     "O arquivo baixado não é o esperado e foi descartado.": "El archivo descargado no es el esperado y se descartó.",
     "O download foi interrompido.": "La descarga se interrumpió.",
@@ -120,8 +120,6 @@ TEXTS = {
         "Dongle no conectado. Puedes preparar los archivos de todos modos.",
     "Dongle conectado: {about}": "Dongle conectado: {about}",
     "O patch de bateria será removido": "Se quitará el parche de batería",
-    "Para continuar vendo a bateria no painel, ative o patch no rodapé.":
-        "Para seguir viendo la batería en el panel, activa el parche en la parte inferior.",
     "A versão conhecida de {file} não está nessa pasta.": "La versión conocida de {file} no está en esa carpeta.",
     "Salvar firmware": "Guardar firmware",
     "Desconecte o dongle do computador.": "Desconecta el dongle del equipo.",
@@ -137,10 +135,6 @@ TEXTS = {
     "Avançar": "Siguiente",
     "Concluir": "Finalizar",
     "Fechar": "Cerrar",
-    "Sem patch": "Sin parche",
-    "Patch de bateria: ativado": "Parche de batería: activado",
-    "Patch de bateria: desativado": "Parche de batería: desactivado",
-    "Com o patch de bateria": "Con el parche de batería",
     "Baixando o firmware da GameSir…": "Descargando el firmware de GameSir…",
     "Baixando a ferramenta de gravação da GameSir…": "Descargando la herramienta de grabación de GameSir…",
     "Salvo em {path}": "Guardado en {path}",
@@ -296,8 +290,6 @@ TEXTS = {
     "Se o dongle tiver o patch de bateria, ele será removido": "Si el dongle tiene el parche de batería, se quitará",
     "Escolha o firmware": "Elige el firmware",
     "Dongle conectado. Ligue o controle para ver a versão.": "Dongle conectado. Enciende el mando para ver la versión.",
-    "Instale o firmware oficial, com ou sem o patch de bateria.":
-        "Instala el firmware oficial, con o sin el parche de batería.",
     "Conecte o dongle USB ao computador.": "Conecta el dongle USB al equipo.",
     "Ligue o controle para ler os dados do dongle.": "Enciende el mando para leer los datos del dongle.",
     "Ligue o controle para ver a bateria.": "Enciende el mando para ver la batería.",
@@ -311,9 +303,7 @@ TEXTS = {
     "Controle por Bluetooth": "Mando por Bluetooth",
     "Por Bluetooth, o nível vem em faixas de 10% e não entra no histórico.":
         "Por Bluetooth, el nivel llega en tramos del 10% y no entra en el historial.",
-    "O controle está conectado por Bluetooth.": "El mando está conectado por Bluetooth.",
     "Controle pelo cabo": "Mando por cable",
-    "O controle está conectado pelo cabo.": "El mando está conectado por cable.",
     "a ferramenta de gravação não respondeu": "la herramienta de grabación no respondió",
     "Ícone perto do relógio": "Icono junto al reloj",
     "Número": "Número",
@@ -343,10 +333,22 @@ TEXTS = {
     "O painel continua aberto": "El panel sigue abierto",
     "Ele fica perto do relógio. Para encerrar, use Sair no menu do ícone.":
         "Se queda junto al reloj. Para cerrarlo, usa Salir en el menú del icono.",
+    "Fechar o painel?": "¿Cerrar el panel?",
+    "Em segundo plano, ele fica perto do relógio e continua avisando sobre a bateria.":
+        "En segundo plano, se queda junto al reloj y sigue enviando los avisos de batería.",
+    "Continuar em segundo plano": "Seguir en segundo plano",
+    "Não perguntar de novo": "No volver a preguntar",
+    "Ao fechar a janela": "Al cerrar la ventana",
+    "Perguntar": "Preguntar",
+    "Segundo plano": "Segundo plano",
+    "Em segundo plano, ele fica perto do relógio, como ao minimizar.":
+        "En segundo plano, se queda junto al reloj, como al minimizar.",
     "Registro de erros": "Registro de errores",
     "Para relatar um problema, envie o arquivo {file} desta pasta.":
         "Para informar de un problema, envía el archivo {file} de esta carpeta.",
-    "Pelo cabo, o painel não lê a bateria.": "Por cable, el panel no lee la batería.",
+    "Como é calculado": "Cómo se calcula",
+    "O tempo restante soma, faixa a faixa de 10%, a mediana do tempo que cada uma levou nas descargas anteriores, só com o controle ligado. Sem histórico, usa o ritmo atual (estimativa inicial). O tempo até a carga completa faz o mesmo com as cargas e só aparece depois de uma carga completa registrada.":
+        "El tiempo restante suma, tramo a tramo de 10%, la mediana del tiempo que tardó cada uno en las descargas anteriores, solo con el control encendido. Sin historial, usa el ritmo actual (estimación inicial). El tiempo hasta la carga completa hace lo mismo con las cargas y solo aparece después de una carga completa registrada.",
     "pelo cabo, sem a bateria": "por cable, sin la batería",
     "Dongle: controle desligado": "Dongle: mando apagado",
     "Ajustes do controle": "Ajustes del mando",
@@ -354,6 +356,10 @@ TEXTS = {
         "Los ajustes aparecen con el mando conectado al PC con un cable de datos.",
     "Zona morta: até a interna, o movimento do analógico é ignorado; com a externa, ele chega ao máximo antes da borda.":
         "Zona muerta: hasta la interna, el movimiento del stick se ignora; con la externa, llega al máximo antes del borde.",
+    "Analógicos": "Sticks",
+    "Gatilhos": "Gatillos",
+    "Até a interna, o gatilho não reage; com a externa, ele chega ao máximo antes do fim do curso.":
+        "Hasta la interna, el gatillo no responde; con la externa, llega al máximo antes del final del recorrido.",
     "{stick}: zona morta interna": "{stick}: zona muerta interna",
     "{stick}: zona morta externa": "{stick}: zona muerta externa",
     "Interna": "Interna",
@@ -364,8 +370,8 @@ TEXTS = {
     "Desfazer": "Deshacer",
     "Salvar": "Guardar",
     "Salvar no controle": "Guardar en el mando",
-    "Aplicar muda o controle na hora: teste os analógicos acima. Desfazer volta ao que ele tinha quando o cabo foi ligado. Segurar HOME + START no controle volta aos ajustes de fábrica.":
-        "Aplicar cambia el mando al instante: prueba los sticks de arriba. Deshacer vuelve a lo que tenía al conectar el cable. Mantener HOME + START en el mando vuelve a los ajustes de fábrica.",
+    "Aplicar muda o controle na hora: teste os analógicos e os gatilhos acima. Desfazer volta ao que ele tinha quando o cabo foi ligado. Segurar HOME + START no controle volta aos ajustes de fábrica.":
+        "Aplicar cambia el mando al instante: prueba los sticks y los gatillos de arriba. Deshacer vuelve a lo que tenía al conectar el cable. Mantener HOME + START en el mando vuelve a los ajustes de fábrica.",
     "Sem salvar, o controle pode voltar ao que era quando desligar, ou guardar a mudança mesmo assim.":
         "Sin guardar, el mando puede volver a como estaba al apagarse, o conservar el cambio de todos modos.",
     "Lendo os ajustes do controle…": "Leyendo los ajustes del mando…",
@@ -405,9 +411,6 @@ TEXTS = {
     "Firmware oficial V70 conferido.": "Firmware oficial V70 comprobado.",
     "Firmware original V70 reconhecido.": "Firmware original V70 reconocido.",
     "Gravar no controle": "Grabar en el mando",
-    "LED": "LED",
-    "LED: {mode}": "LED: {mode}",
-    "LED original": "LED original",
     "Nada é gravado no controle nesta etapa.": "En este paso no se graba nada en el mando.",
     "No firmware oficial, o atalho M + botão também liga e desliga o turbo.":
         "Con el firmware oficial, el atajo M + botón también activa y desactiva el turbo.",
@@ -420,8 +423,6 @@ TEXTS = {
         "El mando informa {version} ({name}), no la V70 grabada. Vuelve a grabar.",
     "O controle reinicia sozinho depois da gravação. Deixe o cabo conectado; se ele não aparecer em alguns segundos, ligue-o pelo botão HOME.":
         "El mando se reinicia solo después de la grabación. Deja el cable conectado; si no aparece en unos segundos, enciéndelo con el botón HOME.",
-    "Patches: desativados": "Parches: desactivados",
-    "Patches: {names}": "Parches: {names}",
     "Procurando o controle pelo cabo…": "Buscando el mando por cable…",
     "Segure M + B + X (o M fica abaixo do direcional) e conecte o cabo direto numa porta USB do computador, sem hub.":
         "Mantén pulsados M + B + X (M está debajo de la cruceta) y conecta el cable directamente a un puerto USB del equipo, sin hub.",
@@ -438,4 +439,48 @@ TEXTS = {
         "El mando ya está en modo de actualización y su versión no se comprobó antes. No se grabará nada. Para salir de este modo, mantén pulsado HOME unos 10 segundos; después enciéndelo normalmente por cable y vuelve a este paso.",
     "O controle não respondeu pelo cabo. Nada será gravado. Conecte-o ligado, com um cabo de dados, direto no computador.":
         "El mando no respondió por cable. No se grabará nada. Conéctalo encendido, con un cable de datos, directamente al equipo.",
+    "Esta escolha já foi gravada por este app no controle em {date}. Você pode gravar de novo, se quiser.":
+        "Este programa ya grabó esta elección en el mando el {date}. Puedes grabarla de nuevo si quieres.",
+    "Esta escolha já foi gravada por este app no dongle em {date}. Você pode gravar de novo, se quiser.":
+        "Este programa ya grabó esta elección en el dongle el {date}. Puedes grabarla de nuevo si quieres.",
+    "LED da 0.6.0: alertas em degraus": "LED de la 0.6.0: avisos escalonados",
+    "LED da 0.6.0: cor pela bateria": "LED de la 0.6.0: color según la batería",
+    "Patch do turbo e LED da 0.6.0: alertas em degraus": "Parche del turbo y LED de la 0.6.0: avisos escalonados",
+    "Patch do turbo e LED da 0.6.0: cor pela bateria": "Parche del turbo y LED de la 0.6.0: color según la batería",
+    "LED pela bateria": "LED según la batería",
+    "O LED fica como no firmware oficial.": "El LED queda como en el firmware oficial.",
+    "O dongle já está com o firmware oficial V16. Você pode gravar de novo, se quiser.":
+        "El dongle ya tiene el firmware oficial V16. Puedes grabarlo de nuevo si quieres.",
+    "O dongle já está com o patch de bateria. Você pode gravar de novo, se quiser.":
+        "El dongle ya tiene el parche de batería. Puedes grabarlo de nuevo si quieres.",
+    "Original": "Original",
+    "Para continuar vendo a bateria no painel, ative o patch de bateria acima.":
+        "Para seguir viendo la batería en el panel, activa arriba el parche de batería.",
+    "Patches": "Parches",
+    "Será gravado": "Se grabará",
+    "Tira os atalhos do turbo (M + botão e M duas vezes). O turbo continua na aba Controle, pelo cabo.":
+        "Quita los atajos del turbo (M + botón y M dos veces). El turbo sigue en la pestaña Mando, por cable.",
+    "Versão": "Versión",
+    "Procurando o controle…": "Buscando el mando…",
+    "Controle conectado pelo cabo": "Mando conectado por cable",
+    "Controle conectado pelo dongle": "Mando conectado por el dongle",
+    "Controle conectado por Bluetooth": "Mando conectado por Bluetooth",
+    "Controle não conectado": "Mando no conectado",
+    "Para ler a versão, conecte o controle ao computador pelo cabo USB.": "Para leer la versión, conecta el mando al ordenador con el cable USB.",
+    "Não informada": "No informada",
+    "O controle não respondeu. Clique em Atualizar para perguntar de novo.": "El mando no respondió. Haz clic en Actualizar para preguntar de nuevo.",
+    "Lendo…": "Leyendo…",
+    "Gravada por este app em {date}. Conecte o cabo para ler a versão do controle.": "Grabada por este programa el {date}. Conecta el cable para leer la versión del mando.",
+    "Não lida": "No leída",
+    "Não informados": "No informados",
+    "Este app ainda não gravou o controle neste computador. O controle não informa os patches.": "Este programa aún no grabó el mando en este ordenador. El mando no informa sus parches.",
+    "Desconhecidos": "Desconocidos",
+    "Nenhum (firmware oficial)": "Ninguno (firmware oficial)",
+    "Gravado por este app em {date}. O controle não informa os patches.": "Grabado por este programa el {date}. El mando no informa sus parches.",
+    "Última gravação por este app": "Última grabación de este programa",
+    "Nenhuma neste computador": "Ninguna en este ordenador",
+    "Imagem desconhecida": "Imagen desconocida",
+    "Em {date}, às {time}.": "El {date}, a las {time}.",
+    "Firmware oficial V16, com ou sem o patch de bateria.": "Firmware oficial V16, con o sin el parche de batería.",
+    "Firmware oficial V70, com ou sem os patches do turbo e do LED.": "Firmware oficial V70, con o sin los parches del turbo y del LED.",
 }

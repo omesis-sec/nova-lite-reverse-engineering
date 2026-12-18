@@ -3,19 +3,21 @@
 The controller by cable has the same USB identities and vendor interface as the dongle, and the dongle's queries are not
 harmless to it: its FA changes RAM (re/perfil_controle/t70c_caminhos.md, 4). So each interface is first asked one D3, which
 both answer safely: the controller with its data, the dongle with "unsupported" (FF D3). Only a dongle gets the queries.
-Source: re/perfil_controle/aparelho/RESULTADO.md, 5.
+Source: re/perfil_controle/aparelho/RESULTADO.md, 5. The controller by cable is asked its battery (04), and only that, when
+no dongle tells it.
 """
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..log import failures
-from . import a5, hid
+from . import a5, hid, profile
 
 WAITING = (0x3537, 0x2106)          # its USB identity while it has no controller; it answers nothing then
 PATCHED, ORIGINAL, UNKNOWN = "patched", "original", "unknown"
 DONGLE, CABLE = "dongle", "cable"   # what an interface turned out to be
 CLASSIFY_TIMEOUT = 0.3              # both answered the D3 within 16 ms
+CHARGING_OVER = 120                 # the highest level by cable taken as 100% while charging: 4.38 V on the linear scale
 
 
 @dataclass(frozen=True)
@@ -28,7 +30,8 @@ class Status:
     vid: int | None = None
     pid: int | None = None
     bluetooth: bool = False     # the battery came by Bluetooth, not through the dongle
-    cable: bool = False         # the controller is plugged in by cable; it is asked nothing but the D3 that tells it apart
+    cable: bool = False         # the controller is plugged in by cable; it is asked only the D3 that tells it apart and 04
+    wired: bool = False         # the battery came by cable, not through the dongle
 
 
 def query(device, command, timeout=0.6, retries=1):
@@ -43,6 +46,33 @@ def query(device, command, timeout=0.6, retries=1):
             frame = a5.parse(report) if report else None
             if frame and a5.answers(frame, command):
                 return frame
+    return None
+
+
+def cable_battery(device, timeout=0.6, retries=1):
+    """The battery of the controller by cable (04), or None. A 04 it sends unasked is as good as the answer: it is the same
+    frame. The reports already queued are read, not discarded: the handle has just been opened, so they are fresh.
+
+    It takes the lock of the profile's session, so this 04 never falls between the fragments of a D7."""
+    packet = a5.CONTROLLER_QUERIES[a5.CMD_BATTERY]
+    with profile._one_at_a_time:
+        for _ in range(retries + 1):
+            device.write(packet)
+            end = time.monotonic() + timeout
+            while (left := end - time.monotonic()) > 0:
+                report = device.read(left)
+                frame = a5.parse(report) if report else None
+                if frame and a5.answers(frame, a5.CMD_BATTERY):
+                    return _charging_over(frame) or a5.battery(frame)   # None for "unsupported" or a level out of range
+    return None
+
+
+def _charging_over(frame):
+    """While charging, the level is the voltage on the linear scale, with no limit (A5_SPEC.md, 5): over 4.2 V it passes 100.
+    That is shown as 100%, charging."""
+    data = frame.data
+    if frame.command == a5.CMD_BATTERY and len(data) == 2 and 100 < data[0] <= CHARGING_OVER and data[1] == 1:
+        return a5.Battery(100, True)
     return None
 
 
@@ -112,8 +142,27 @@ def find_controller(find=hid.candidates, open_=hid.HidDevice, kinds=KINDS):
 
 
 def read_status(find=hid.candidates, open_=hid.HidDevice, kinds=KINDS):
-    """Everything at once, from the dongle only. A dongle that disappears halfway counts as disconnected."""
+    """Everything at once. The dongle is read as always; when it gives no battery and the controller is by cable, the
+    battery comes from the cable (`wired`). A dongle that disappears halfway counts as disconnected."""
     found = classified(find(), open_, kinds)
+    status = _from_dongle(found, open_)
+    cable = next((info for info, kind in found if kind == CABLE), None)
+    if status.battery is not None or cable is None:
+        return status
+    try:
+        with open_(cable.path) as dev:
+            battery = cable_battery(dev)
+    except OSError:         # it left the USB
+        failures.failed("Reading the battery by cable")
+        return status
+    if battery is None:
+        failures.failed("Reading the battery by cable", exc_info=False)
+        return status
+    failures.worked("Reading the battery by cable")
+    return replace(status, battery=battery, wired=True)
+
+
+def _from_dongle(found, open_):
     cable = any(kind == CABLE for _, kind in found)
     info = next((info for info, kind in found if kind == DONGLE), None)
     if info is None:

@@ -21,6 +21,7 @@ ESTIMATE_EVERY, HEALTH_EVERY = 60, 1800
 RECORD_EVERY = 25       # seconds, while the battery does not change
 RECORD_GAP = 10         # seconds at least between two readings kept, unless charging starts or stops: the level wavers
                         # a point up and down, and the dongle is read every 2 s
+CHARGE_END = 120.0      # seconds: estimate.charges takes a reading at 100%, not charging, this soon after a charge as its end
 
 
 CRITICAL = 5            # percent
@@ -115,7 +116,8 @@ class Notice:
 
 class Alerts:
     """When to warn. Low battery warns at the chosen level and again at CRITICAL, once per discharge. A new one starts after
-    charging or climbing 5 points."""
+    charging or climbing 5 points. Full charge warns when charging stops at 100%, once until the battery is seen below 100%
+    or the controller leaves, which is not the end of a charge (`gone`)."""
 
     def __init__(self, threshold=15, low_enabled=True, full_enabled=False, connect_enabled=True, disconnect_enabled=True):
         self.threshold, self.low_enabled, self.full_enabled = threshold, low_enabled, full_enabled
@@ -123,10 +125,17 @@ class Alerts:
         self.presence = Presence()
         self._warned = None         # the lowest level already warned about
         self._was_charging = False
+        self._told_full = False     # until the battery is seen below 100% again
         self._last = None           # the last battery seen, told when the controller leaves
 
+    def gone(self):
+        """The controller left while it may have been charging: the readings that come after it do not end that charge."""
+        self._was_charging = self._told_full = False
+
     def connection(self, status, now):
-        before, event = self.presence.state, self.presence.update(status, now)
+        # By cable these notices stay as they were: the controller is plugged in to charge, and leaves when it turns off.
+        seen = replace(status, battery=None) if status.wired else status
+        before, event = self.presence.state, self.presence.update(seen, now)
         if event == CONNECTED and self.connect_enabled:
             level = status.battery.text
             body = (tr("Por Bluetooth · {level}", level=level) if status.bluetooth else
@@ -156,8 +165,12 @@ class Alerts:
                 self._warned = level
                 if self.low_enabled:
                     notices.append(self._low(level, battery, estimate))
-        if self._was_charging and not battery.charging and battery.percent == 100 and self.full_enabled:
-            notices.append(Notice(FULL, tr("Carga completa"), tr("Já pode tirar o cabo."), battery))
+        if self._was_charging and not battery.charging and battery.percent == 100 and not self._told_full:
+            self._told_full = True      # the charger may top it up again while it stays plugged in
+            if self.full_enabled:
+                notices.append(Notice(FULL, tr("Carga completa"), tr("Já pode tirar o cabo."), battery))
+        elif not battery.charging and battery.percent < 100:
+            self._told_full = False
         self._was_charging = battery.charging
         return notices
 
@@ -251,6 +264,8 @@ class Controller(QObject):
         super().__init__()
         self.path, self.clock = Path(path), clock
         self._recorded, self._recorded_at = None, 0
+        self._by_cable = False      # a battery came by cable since the cable was plugged in
+        self._unfinished = None     # when the last charging reading was kept, if the cable left while it charged
         self.alerts = Alerts()
         self.level = Level()        # what the screen, the tray and the alerts show; the history keeps the readings
         self._estimate, self._estimated_at = None, float("-inf")
@@ -281,9 +296,32 @@ class Controller(QObject):
             return None
         return self._estimate
 
+    def _cable(self, status):
+        """Taking the cable out of a PC turns the controller off (HANDOFF, "Fatos do firmware"). Whatever it read next,
+        through the dongle, would look like the end of the charge: neither the full charge notice nor the history may take
+        it so."""
+        if status.cable:
+            self._by_cable = self._by_cable or status.wired
+            return
+        if not self._by_cable:
+            return
+        self._by_cable = False
+        self.alerts.gone()
+        self.level = Level()
+        if self._recorded is not None and self._recorded.charging:
+            self._unfinished = self._recorded_at
+
+    def _ends_a_lost_charge(self, battery, now):
+        """True for a reading that the history would take as the end of the charge the cable took away."""
+        if self._unfinished is None or abs(now - self._unfinished) > CHARGE_END:
+            self._unfinished = None
+            return False
+        return not battery.charging and battery.percent == 100
+
     @Slot(object)
     def accept(self, status):
         battery, now = status.battery, self.clock()
+        self._cable(status)
         shown = self.level.update(battery, now)
         if shown != battery:
             status = replace(status, battery=shown)
@@ -295,7 +333,9 @@ class Controller(QObject):
         last, elapsed = self._recorded, abs(now - self._recorded_at)
         if battery and battery.exact and (elapsed >= RECORD_EVERY or last is None or battery.charging != last.charging
                                           or (battery != last and elapsed >= RECORD_GAP)):
-            self._recorded, self._recorded_at = battery, now
+            if self._ends_a_lost_charge(battery, now):
+                return
+            self._recorded, self._recorded_at, self._unfinished = battery, now, None
             self._record.emit(battery)
 
     def close(self):

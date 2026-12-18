@@ -30,11 +30,21 @@ def own_folder(monkeypatch, tmp_path):
 def no_controller(monkeypatch):
     """A window shown a controller by cable never looks for the real one: each test gives its own fake."""
     from novalite.device.profile import SessionError
-    from novalite.ui_painel.pages import adjust
+    from novalite.ui_painel.pages import adjust, firmware
 
     def refuse():
         raise SessionError("No controller in the tests")
     monkeypatch.setattr(adjust, "open_controller", refuse)
+    monkeypatch.setattr(firmware, "read_controller", refuse)
+
+
+@pytest.fixture(autouse=True)
+def no_close_question(monkeypatch):
+    """The question of the window's X waits for a person: unless a test answers it, it is closed at once (cancel)."""
+    from PySide6.QtWidgets import QDialog
+
+    from novalite.ui_painel.app import CloseQuestion
+    monkeypatch.setattr(CloseQuestion, "exec", lambda self: QDialog.DialogCode.Rejected)
 
 
 @pytest.fixture(scope="session")

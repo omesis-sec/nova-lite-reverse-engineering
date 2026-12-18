@@ -7,8 +7,8 @@ from pathlib import Path
 
 from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QMainWindow, QMenu, QStackedWidget, QSystemTrayIcon,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QHBoxLayout, QMainWindow, QMenu, QStackedWidget,
+                               QSystemTrayIcon, QVBoxLayout, QWidget)
 
 from novalite import VERSION, log
 from novalite.battery.store import Store
@@ -16,17 +16,17 @@ from novalite.device import dongle
 from novalite.device.pads import Pads
 from novalite.i18n import mark, tr
 from novalite.ui import dialogs, icons, prefs, theme
-from novalite.ui.controls import Layer
-from novalite.ui.tokens import Size
-from novalite.ui_instalador.app import Installer, StatusThread
+from novalite.ui.controls import Button, CheckBox, Layer
+from novalite.ui.tokens import Size, Space
+from novalite.ui_instalador.app import DONGLE, Installer, StatusThread
 
 from .controller import ON_BLUETOOTH, ON_DONGLE, PANEL, Controller, Notice
 from .icons import battery_icon, notice_icon, number_icon, tooltip
 from .nav import Sidebar
 from .pages.adjust import Adjuster
 from .pages.battery import BatteryPage
-from .pages.device import DevicePage
-from .pages.settings import SettingsPage, Startup
+from .pages.firmware import CableReading, FirmwarePage
+from .pages.settings import ASK, QUIT, TRAY, SettingsPage, Startup, on_close
 from .pages.tester import TesterPage
 from .poller import Poller
 from .single import Listener, may_start
@@ -40,6 +40,30 @@ def controller_off(status):
     return status.battery is None and (status.patch != dongle.ORIGINAL or (status.vid, status.pid) == dongle.WAITING)
 
 events = logging.getLogger(__name__)
+
+
+class CloseQuestion(dialogs.Dialog):
+    """Exit or go on in the background. Esc or its own X cancels, and the window stays as it was."""
+    EXIT = 2            # the result of Exit; going on in the background is Accepted
+
+    def __init__(self, parent):
+        super().__init__(parent, tr("Fechar o painel?"),
+                         tr("Em segundo plano, ele fica perto do relógio e continua avisando sobre a bateria."),
+                         tr("Continuar em segundo plano"))          # nothing is lost by it: the default
+        column = self.layout()
+        self.again = CheckBox(tr("Não perguntar de novo"))
+        column.insertSpacing(2, Space.S)
+        column.insertWidget(3, self.again)
+        self.exit = Button(tr("Sair"), lambda: self.done(self.EXIT))
+        self.exit.setAutoDefault(False)
+        column.itemAt(column.count() - 1).layout().addWidget(self.exit)
+
+    def ask(self):
+        """(QUIT or TRAY, whether to keep it), or (None, False) when the question was closed."""
+        choice = {self.EXIT: QUIT, QDialog.DialogCode.Accepted: TRAY}.get(self.exec())
+        keep = bool(choice) and self.again.isChecked()
+        self.deleteLater()          # one question per close
+        return choice, keep
 
 
 class Window(QMainWindow):
@@ -59,6 +83,7 @@ class Window(QMainWindow):
         self._xinput, self._startup, self._history = xinput_api or Pads(), startup or Startup(), None
         self.updates = updates or Updates()
         self.adjuster = adjuster or Adjuster()          # outside the pages: what it read survives a change of language
+        self.cable_reading = CableReading()           # the controller's version by cable, also outside the pages
         self.nav = self.installer = None
         self.tray, self.menu, self._actions = QSystemTrayIcon(self), QMenu(), []
         self.menu.setWindowFlags(self.menu.windowFlags() | Qt.WindowType.FramelessWindowHint
@@ -86,7 +111,7 @@ class Window(QMainWindow):
         self.setWindowTitle(tr(TITLE))
         self.battery = BatteryPage(self.open_installer)
         self.tester = TesterPage(self._xinput, self.adjuster)
-        self.device = DevicePage(self.poller.refresh, self.open_installer)
+        self.firmware = FirmwarePage(self.poller.refresh, self.open_installer, self.cable_reading)
         self.preferences = SettingsPage(self.settings, self.controller.alerts, self._startup, self.updates,
                                         self.export_history, self.clear_history, self.directory)
         self.preferences.language_changed.connect(lambda: QTimer.singleShot(0, self._rebuild))
@@ -96,7 +121,7 @@ class Window(QMainWindow):
         self.sidebar, self.pages = Sidebar(), QStackedWidget()
         self.nav = self.sidebar.list
         for label, icon, page in ((tr("Bateria"), "battery", self.battery), (tr("Controle"), "pad", self.tester),
-                                  (tr("Dongle"), "usb", self.device), (tr("Ajustes"), "settings", self.preferences)):
+                                  (tr("Firmware"), "usb", self.firmware), (tr("Ajustes"), "settings", self.preferences)):
             self.nav.add(label, icon)
             self.pages.addWidget(page)
         self.nav.currentRowChanged.connect(self.pages.setCurrentIndex)
@@ -148,12 +173,12 @@ class Window(QMainWindow):
         """None: not known yet."""
         self.status = status
         self.battery.set_status(status)
-        self.device.set_status(status)
+        self.firmware.set_status(status)
         self.tester.set_dongle(bool(status and status.connected))
         self.adjuster.set_cable(bool(status and status.cable))
         on = bool(status and status.connected)
         wireless = bool(status and status.bluetooth)
-        cable = bool(status and status.cable and status.battery is None)      # a battery came through a dongle
+        cable = bool(status and status.cable and (status.battery is None or status.wired))  # not a dongle's battery
         self.sidebar.connection.set(tr("Procurando o dongle…") if status is None else tr("Controle por Bluetooth") if wireless else
                                     tr("Controle pelo cabo") if cable else
                                     tr("Dongle: controle desligado") if on and controller_off(status) else
@@ -198,10 +223,13 @@ class Window(QMainWindow):
         """A notification of Windows. Its header is the description of the exe ("Python" when run from the code)."""
         self.tray.showMessage(notice.title, notice.body, notice_icon(notice))
 
-    def open_installer(self, patch=False):
+    def open_installer(self, patch=False, target=DONGLE):
+        """target: the device the installer starts on (catalog.DONGLE or CONTROLLER). An installer already open stays as
+        it is, on its device."""
         if self.installer is None:
-            events.info("Installer opened%s", " with the patch chosen" if patch else "")
-            self.installer = Installer(self, patch)
+            events.info("Installer opened on the %s%s", "dongle" if target == DONGLE else "controller",
+                        " with the patch chosen" if patch else "")
+            self.installer = Installer(self, patch, target=target)
             self.installer.setWindowModality(Qt.WindowModality.WindowModal)
             self.installer.finished.connect(lambda _: QTimer.singleShot(0, self._installer_closed))
             self.installer.show()
@@ -213,6 +241,7 @@ class Window(QMainWindow):
             events.info("Installer closed")
             self.installer.deleteLater()
             self.installer = None
+            self.firmware.load_history()        # what it wrote, if it did
             self.poller.refresh()
 
     def _tray_activated(self, reason):
@@ -265,12 +294,30 @@ class Window(QMainWindow):
         self._update_tester()
 
     def closeEvent(self, event):
+        """The X of the window, Alt+F4 or Close in the taskbar. Exit in the tray menu and Windows shutting down come by
+        shutdown(), which sets exiting first."""
         self.settings.setValue("window", self.saveGeometry())
         if self.exiting:
             event.accept()
             return
         event.ignore()
-        self._to_tray()
+        if QApplication.instance().isSavingSession():       # Windows is ending the session: it quits the panel itself
+            return
+        if self.installer:          # Qt already holds back the X behind it; a close from elsewhere leaves it be
+            self.show_window()
+            if self.installer.busy:         # a write is never abandoned
+                self.installer.warn_busy()
+            return
+        choice = on_close(self.settings)
+        if choice == ASK:
+            choice, keep = CloseQuestion(self).ask()
+            if choice and keep:
+                self.settings.setValue("close", choice)
+                self.preferences.show_close()
+        if choice == QUIT:
+            QTimer.singleShot(0, self.leave)        # out of this event: closing the window again inside it does nothing
+        elif choice == TRAY:
+            self._to_tray()
 
     def export_history(self):
         report = self.preferences.history_status

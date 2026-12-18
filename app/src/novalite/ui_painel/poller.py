@@ -4,7 +4,8 @@ from novalite.device import dongle, link
 from novalite.log import failures
 
 BLUETOOTH_MS = 3000     # listening costs nothing, and Windows is slow to notice that the controller is gone
-DONGLE_MS = 2000        # a dongle with the patch: its USB side does not change when only the controller turns off
+DONGLE_MS = 2000        # a dongle with the patch: its USB side does not change when only the controller turns off; and
+                        # the controller by cable, so that the end of a charge shows as soon as through the dongle
 SETTLE_MS = 1500        # a device that has just appeared may not answer at once
 RECHECK_MS = 500        # after the controller stops answering: one silent reading is not enough to say it is gone
 
@@ -103,6 +104,8 @@ class _Worker(QObject):
     def next_interval(self, result):
         if getattr(result, "bluetooth", False):
             return min(BLUETOOTH_MS, self.interval)
+        if getattr(result, "wired", False):
+            return min(DONGLE_MS, self.interval)
         if getattr(result, "connected", False) and getattr(result, "patch", None) == dongle.PATCHED:
             return min(DONGLE_MS, self.interval)
         return self.interval

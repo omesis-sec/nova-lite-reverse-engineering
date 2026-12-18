@@ -1,5 +1,7 @@
+import json
 import threading
 import time
+from datetime import datetime
 
 import pytest
 from PySide6.QtCore import QSettings
@@ -89,21 +91,24 @@ def to_write(w, qapp):
 
 def test_the_official_firmware_is_the_default(qapp, wizard):
     w = wizard([], patch=False)
-    assert "desativado" in w.patch_button.text() and not w.page(ui.PAGE_START).notice.isVisible()
+    start = w.page(ui.PAGE_START)
+    assert not start.battery.isChecked() and not start.notice.isVisible()
+    assert start.summary.text() == "Firmware oficial V16" and not start.already.isVisible()
     to_prepare(w, qapp)
     assert w.page(ui.PAGE_PREPARE).built.sha256 == catalog.DONGLE_V16_SHA256
 
 
-def test_the_patch_is_chosen_in_the_footer(qapp, wizard):
+def test_the_patch_is_in_sight_on_the_first_page(qapp, wizard):
     w = wizard([], patch=False)
-    w.patch_actions[True].trigger()
-    assert "ativado" in w.patch_button.text() and w.page(ui.PAGE_START).notice.isVisible()
+    start = w.page(ui.PAGE_START)
+    assert start.dongle_patches.isVisible() and not start.controller_patches.isVisible()
+    start.battery.click()
+    assert w.patch and w.image() is catalog.BATTERY_V2 and start.summary.text() == "Patch de bateria (v2)"
     to_prepare(w, qapp)
     assert w.page(ui.PAGE_PREPARE).built.sha256 == catalog.BATTERY_V2.result_sha256
-    assert not w.patch_button.isVisible()
     w.back()
-    assert w.patch_button.isVisible()
-    w.patch_actions[False].trigger()
+    assert start.battery.isChecked()
+    start.battery.click()
     to_prepare(w, qapp)
     assert w.page(ui.PAGE_PREPARE).built.sha256 == catalog.DONGLE_V16_SHA256
 
@@ -114,7 +119,7 @@ def test_warns_when_the_patch_would_be_removed(qapp, wizard):
     wait(qapp, page.notice.isVisible)
     assert "removido" in page.notice.title.text() and "V16" in page.device.text()
     w.set_patch(True)
-    assert "removido" not in page.notice.title.text()
+    assert not page.notice.isVisible() and page.battery.isChecked()
 
 
 def test_warns_about_the_patch_when_the_dongle_is_silent(qapp, wizard):
@@ -322,61 +327,143 @@ def test_the_dongle_is_the_default_device(qapp, wizard):
 def test_the_official_controller_firmware_is_the_default(qapp, controller):
     w = controller()
     start = w.page(ui.PAGE_START)
-    assert "V70" in start.online.text() and "controle" in start.local.description
-    assert w.patch_button.text() == "Patches: desativados" and not start.notice.isVisible()
-    assert w.image() is catalog.ORIGINAL_V70
+    assert "V70" in start.online.text() and "controle" in start.local.accessibleDescription()
+    assert start.controller_patches.isVisible() and not start.dongle_patches.isVisible()
+    assert not start.turbo.isChecked() and start.led.value() is None and not start.notice.isVisible()
+    assert w.image() is catalog.ORIGINAL_V70 and start.summary.text() == "Firmware oficial V70"
     to_prepare(w, qapp)
     assert w.page(ui.PAGE_PREPARE).built.sha256 == catalog.CONTROLLER_V70_SHA256
     assert "controle" in w.page(ui.PAGE_PREPARE).intro.text()
 
 
-def test_the_turbo_lock_is_chosen_in_the_footer(qapp, controller):
+def test_the_turbo_lock_is_chosen_on_the_first_page(qapp, controller):
     w = controller()
-    w.patch_actions["turbo"].trigger()
     start = w.page(ui.PAGE_START)
-    assert w.patch_button.text() == "Patches: Turbo" and start.notice.isVisible() and "M + botão" in start.notice.label.text()
+    start.turbo.click()
+    assert w.turbo_lock and w.image() is catalog.TURBO_LOCK and start.summary.text() == "Patch do turbo"
     to_prepare(w, qapp)
     assert w.page(ui.PAGE_PREPARE).built.sha256 == catalog.TURBO_LOCK.result_sha256
     w.back()
-    w.patch_actions["turbo"].trigger()
-    assert w.image() is catalog.ORIGINAL_V70 and not start.notice.isVisible()
+    start.turbo.click()
+    assert w.image() is catalog.ORIGINAL_V70
 
 
 @pytest.mark.parametrize("lock", [False, True])
 @pytest.mark.parametrize("mode", ["steps", "color"])
-def test_the_led_is_chosen_in_the_footer(qapp, controller, lock, mode):
+def test_the_led_is_chosen_on_the_first_page(qapp, controller, lock, mode):
     w = controller()
-    assert w.patch_actions[None].isChecked() and w.led is None         # the original LED by default
-    w.set_turbo_lock(lock)
-    w.patch_actions[mode].trigger()
+    start = w.page(ui.PAGE_START)
+    assert start.led.value() is None and w.led is None and "firmware oficial" in start.led_about.text()
+    if lock:
+        start.turbo.click()
+    start.led.group.button(start.led.values.index(mode)).click()
     image = catalog.controller_image(lock, mode)
-    assert w.image() is image and w.patch_button.text() == ("Patches: Turbo, LED" if lock else "Patches: LED")
-    notice = w.page(ui.PAGE_START).notice
-    assert notice.isVisible() and notice.title.text() == image.title
-    assert next(m for m in catalog.led_modes() if m.id == mode).description in notice.label.text()
+    assert w.image() is image and start.summary.text() == image.title
+    assert start.led_about.text() == next(m for m in catalog.led_modes() if m.id == mode).description
     to_prepare(w, qapp)
     assert w.page(ui.PAGE_PREPARE).built.sha256 == image.result_sha256
     w.back()
-    w.patch_actions[None].trigger()
+    start.led.group.button(0).click()
     assert w.image() is catalog.controller_image(lock, None)
 
 
 def test_without_led_images_there_is_no_led_option(qapp, controller, monkeypatch):
     monkeypatch.setattr(ui.catalog, "led_modes", lambda: ())
     w = controller()
-    assert set(w.patch_actions) == {"turbo"} and w.image() is catalog.ORIGINAL_V70
+    start = w.page(ui.PAGE_START)
+    assert start.led.values == [None] and not start.led_box.isVisible() and w.image() is catalog.ORIGINAL_V70
+    with pytest.raises(ValueError):
+        w.set_led("color")
 
 
 def test_each_device_keeps_its_own_patches(qapp, controller):
     w = controller()
-    w.patch_actions["turbo"].trigger()
-    w.page(ui.PAGE_START).device_choice.group.button(0).click()
-    assert w.image() is catalog.ORIGINAL_V16 and "bateria" in w.patch_button.text()
-    w.patch_actions[True].trigger()
-    w.page(ui.PAGE_START).device_choice.group.button(1).click()
-    assert w.image() is catalog.TURBO_LOCK and w.patch_actions["turbo"].isChecked()
+    start = w.page(ui.PAGE_START)
+    start.turbo.click()
+    start.device_choice.group.button(0).click()
+    assert w.image() is catalog.ORIGINAL_V16 and start.dongle_patches.isVisible() and not start.controller_patches.isVisible()
+    start.battery.click()
+    start.device_choice.group.button(1).click()
+    assert w.image() is catalog.TURBO_LOCK and start.turbo.isChecked()
     w.page(ui.PAGE_START).device_choice.group.button(0).click()
     assert w.image() is catalog.BATTERY_V2
+
+
+# What this program wrote before
+
+WHEN = 1797286914.0         # 2026-12-14
+
+
+def written(tmp_path, image, t=WHEN, end="done"):
+    """A record like the ones the elevated worker leaves, in the folder the wizard of these tests reads."""
+    folder = tmp_path / "data" / "gravacoes"
+    folder.mkdir(parents=True, exist_ok=True)
+    events = [{"t": t, "state": "checking", "target": image.target, "image": image.id, "sha256": image.result_sha256},
+              {"t": t + 1, "state": "writing"}, {"t": t + 2, "progress": 100}, {"t": t + 3, "state": end}]
+    (folder / f"{int(t)}-{image.id}.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events), encoding="utf-8")
+
+
+def day(t=WHEN):
+    return datetime.fromtimestamp(t + 3).strftime("%d/%m")
+
+
+def test_the_controller_says_when_this_app_wrote_the_same_choice(qapp, controller, tmp_path):
+    written(tmp_path, catalog.TURBO_LOCK)
+    w = controller()
+    start = w.page(ui.PAGE_START)
+    assert w.image() is catalog.ORIGINAL_V70 and not start.already.text()
+    start.turbo.click()
+    text = start.already.text()
+    assert start.already.isVisible() and start.already.mark.tone == "info"
+    assert f"gravada por este app no controle em {day()}" in text and "gravar de novo" in text
+    assert not any(word in text for word in ("conferid", "instalad", "confirmad"))
+    start.led.group.button(start.led.values.index("color")).click()
+    assert not start.already.text()
+    start.led.group.button(0).click()
+    assert start.already.text() == text
+    to_prepare(w, qapp)                 # it only informs: the writing goes on
+    assert w.page(ui.PAGE_PREPARE).built.sha256 == catalog.TURBO_LOCK.result_sha256
+
+
+def test_only_the_last_writing_that_ended_well_counts(qapp, controller, tmp_path):
+    written(tmp_path, catalog.TURBO_LOCK, WHEN)
+    written(tmp_path, catalog.ORIGINAL_V70, WHEN + 100)
+    written(tmp_path, catalog.TURBO_LOCK, WHEN + 200, end="failed")
+    written(tmp_path, catalog.BATTERY_V2, WHEN + 300)          # the other device
+    w = controller()
+    start = w.page(ui.PAGE_START)
+    assert "no controle" in start.already.text()
+    start.turbo.click()
+    assert not start.already.text()
+
+
+def test_the_dongle_reading_wins_over_the_record(qapp, wizard, tmp_path):
+    written(tmp_path, catalog.BATTERY_V2)
+    w = wizard([], patch=True)
+    start = w.page(ui.PAGE_START)
+    assert f"gravada por este app no dongle em {day()}" in start.already.text()
+    start._show(dongle.Status(True, ID, 6, None, dongle.ORIGINAL))
+    assert not start.already.text()
+    w.set_patch(False)
+    assert "O dongle já está com o firmware oficial V16" in start.already.text()
+    start._show(dongle.Status(True, a5.Identity(15, "x"), 6, None, dongle.ORIGINAL))
+    assert not start.already.text()
+    start._show(dongle.Status(True, ID, 6, None, dongle.PATCHED))
+    w.set_patch(True)
+    assert "O dongle já está com o patch de bateria" in start.already.text()
+    start._show(dongle.Status(True))            # silent: the record again
+    assert "no dongle em" in start.already.text()
+    to_prepare(w, qapp)
+    assert w.page(ui.PAGE_PREPARE).built.sha256 == catalog.BATTERY_V2.result_sha256
+
+
+def test_a_broken_record_is_no_trouble(qapp, wizard, tmp_path):
+    folder = tmp_path / "data" / "gravacoes"
+    folder.mkdir(parents=True)
+    (folder / "a.jsonl").write_bytes(b"\xff\xfe not json")
+    (folder / "b.jsonl").write_text('{"t": 1797286914.6, "state": "checking", "target": "BD19", "ima', encoding="utf-8")
+    w = wizard([], patch=False)
+    assert not w.page(ui.PAGE_START).already.text()
 
 
 def test_own_controller_file(qapp, controller, tmp_path, original, controller_original, monkeypatch):

@@ -34,6 +34,10 @@ CONTROLLER_QUERIES = {
     # The same packet as the dongle's. The V70 answers 70 00 00 and its name cut to nine letters, ZJ-T4N_LI: constants,
     # the same with or without a patch (re/instalador_controle/t80b_resultado.md, 3.2).
     CMD_IDENTITY: bytes.fromhex("a504e28b"),
+    # The same packet as the dongle's. Answers A5 06 04 <percent> <charging> CS, charging when its state is 1; at the end
+    # of a charge the firmware forces 100% and clears charging (re/protocolo/A5_SPEC.md, 5). By cable it also sends this
+    # frame unasked now and then (re/perfil_controle/aparelho/RESULTADO.md, 3).
+    CMD_BATTERY: bytes.fromhex("a50404ad"),
 }
 
 # Asks the controller to save its profile to flash. Writing needs the user's OK each time.

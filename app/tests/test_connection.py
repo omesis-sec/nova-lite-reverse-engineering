@@ -16,6 +16,8 @@ NONE = Status(False)                                        # nothing plugged in
 BT = Status(False, battery=Battery(60, False, exact=False), bluetooth=True)
 BT_AND_DONGLE = Status(True, Identity(16, "x"), 6, Battery(60, False, exact=False), PATCHED, *XINPUT, bluetooth=True)
 ORIGINAL_FW = Status(True, Identity(16, "x"), 6, None, ORIGINAL, *XINPUT)
+WIRED = Status(False, battery=Battery(60, True), cable=True, wired=True)          # the controller by cable, no dongle
+WIRED_AND_DONGLE = Status(True, Identity(16, "x"), 6, Battery(60, True), PATCHED, *XINPUT, cable=True, wired=True)
 
 ON_DONGLE, ON_BT = ("Controle conectado", "Pelo dongle · 80%"), ("Controle conectado", "Por Bluetooth · 60–69%")
 OFF, OFF_BT = (("Controle desconectado", "Pelo dongle · estava com 80%"),
@@ -97,6 +99,15 @@ def test_the_original_firmware_cannot_tell():
     assert notices(ORIGINAL_FW, 10, ORIGINAL_FW, ORIGINAL_FW) == []
 
 
+def test_by_cable_they_say_what_they_said_before():
+    """Plugged in to charge and gone when it turns off: the readings by cable count as no controller, as before 0.7.0."""
+    assert notices(NONE, NONE, WIRED, WIRED, NONE, NONE, NONE) == []
+    assert notices(*settled(SILENT), WIRED_AND_DONGLE, WIRED_AND_DONGLE) == []
+    # the dongle lost it, as without the battery; the level told is the last one read
+    assert notices(DONGLE, WIRED_AND_DONGLE, WIRED_AND_DONGLE) == [("Controle desconectado", "Pelo dongle · estava com 60%")]
+    assert notices(*settled(SILENT), WIRED_AND_DONGLE, SILENT, SILENT, DONGLE) == [ON_DONGLE]
+
+
 def test_each_warning_can_be_turned_off():
     assert notices(*settled(SILENT), DONGLE, SILENT, SILENT, connect_enabled=False) == [OFF]
     assert notices(*settled(SILENT), DONGLE, SILENT, SILENT, disconnect_enabled=False) == [ON_DONGLE]
@@ -117,6 +128,7 @@ def test_interval():
     worker = polling._Worker(None, 10000, None, 1000)
     assert worker.next_interval(DONGLE) == worker.next_interval(SILENT) == polling.DONGLE_MS == 2000
     assert worker.next_interval(BT) == polling.BLUETOOTH_MS
+    assert worker.next_interval(WIRED) == worker.next_interval(WIRED_AND_DONGLE) == polling.DONGLE_MS
     for other in (NONE, ALONE, ORIGINAL_FW, None):
         assert worker.next_interval(other) == 10000
 

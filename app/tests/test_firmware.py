@@ -150,7 +150,7 @@ def test_patched_controller_file_is_not_a_valid_source(controller_original):
         builder.build(patched, catalog.TURBO_LOCK)
 
 
-# Controller LED (t80c): two modes, each with and without the T patch
+# Controller LED v2 (t90a): two modes, each with and without the T patch
 
 CONTROLLER_IMAGES = catalog.images(catalog.CONTROLLER)
 PATCHED_CONTROLLER = [i for i in CONTROLLER_IMAGES if i.edits]
@@ -162,14 +162,15 @@ COMBINATIONS = {
     (True, "steps"): catalog.TURBO_LOCK_LED_STEPS,
     (True, "color"): catalog.TURBO_LOCK_LED_COLOR,
 }
-# app.bin after the edits, as the t80c research computed it on its own (degraus.json, cor_bateria.json), and how many of
-# its bytes really change (some new bytes equal the old ones)
+# app.bin after the edits, as the research computed it on its own (t90b/hashes.json for steps, t90a/hashes.json for
+# color), and how many of its bytes really change (some new bytes equal the old ones; differing_bytes in
+# t90b/degraus_v2b.json and t90a/cor_bateria_v2.json, + 4 for T)
 APP_SHA256 = {
     catalog.TURBO_LOCK.id: (None, 4),
-    catalog.LED_STEPS_IMAGE.id: ("0b5d330ed82f54f043dfc5deb16a85d94bc1e74786f3952440f084534992b0c9", 115),
-    catalog.LED_COLOR_IMAGE.id: ("adc35cfb4238307663acd19b6562691cb24ceb1362b4346b4993c712388ba486", 119),
-    catalog.TURBO_LOCK_LED_STEPS.id: ("7f3159139709e178d4e2823fb57ceb739f9b50b6cf7fb0ef027f5a5533dd6098", 119),
-    catalog.TURBO_LOCK_LED_COLOR.id: ("b90fb5a76ecdc8fbb6e18f326cc2efba91709460dc0e3707bb3df05ce6b983fc", 123),
+    catalog.LED_STEPS_IMAGE.id: ("6b281da384786decab20c3439997e8fa7b2924c0fa5e36e6bb723f7f90fe588d", 223),
+    catalog.LED_COLOR_IMAGE.id: ("c2150652e64a6b453add88ca9cf106d547bdc62268a9f91301bc2f8ededa02ea", 197),
+    catalog.TURBO_LOCK_LED_STEPS.id: ("3280cc8b9bc5be65fa95461db9d1c447139e96cf56cdcd8936670b17f76fa42c", 227),
+    catalog.TURBO_LOCK_LED_COLOR.id: ("e2dbb046282d8d8b9cdf4b3275849f8d3d008e020fc23b153cb2292aee690bdc", 201),
 }
 # What protects the battery, in app.bin offsets (virtual address - 0x01E00120): the reading every 400 ms, the
 # classification (weak under 3526 mV, protection and 0% under 3301 mV), the 4 equal readings before the callbacks, and the
@@ -206,7 +207,8 @@ def test_controller_edits_follow_the_options(image):
     expected = ((catalog.TURBO_LOCK_EDIT,) if image.turbo_lock else ()) + catalog.LED_EDITS.get(image.led, ())
     assert sorted(image.edits, key=lambda e: e.offset) == sorted(expected, key=lambda e: e.offset)
     assert len(set(image.edits)) == len(image.edits)
-    assert (catalog.LED_COLOR_EDIT in image.edits) == (image.led == "color")     # never both LED modes
+    for mode, edits in catalog.LED_EDITS.items():                               # never both LED modes
+        assert set(edits) <= set(image.edits) if mode == image.led else not set(edits) <= set(image.edits)
     spans = sorted(edited(image), key=lambda r: r.start)
     assert all(a.stop <= b.start for a, b in zip(spans, spans[1:]))              # T and LED do not overlap
 
@@ -217,6 +219,29 @@ def test_no_edit_touches_the_battery_protection(image):
         start = address - APP_BASE
         for span in edited(image):
             assert span.stop <= start or start + size <= span.start, name
+
+
+def test_the_led_edits_are_the_research_deltas(controller_original):
+    """Each mode is made on the original V70: the old bytes of every edit are the original ones. Steps (t90b) also takes
+    two dead fragments, 0x28106 and 0x4737A, for the single warning at 50%; color (t90a) also 0x3C9C2. None is the T
+    patch."""
+    package = UfwPackage(controller_original)
+    app = FlashImage(package.body(package.flashes()[0])).app_bytes()
+    for edits in catalog.LED_EDITS.values():
+        for e in edits:
+            assert builder.sha256(app[e.offset:e.offset + len(e.new)]) == e.old_sha256, hex(e.offset)
+            assert e.offset + len(e.new) <= catalog.TURBO_LOCK_EDIT.offset or e.offset >= catalog.TURBO_LOCK_EDIT.offset + 4
+    places = {mode: {(e.offset, len(e.new)) for e in edits} for mode, edits in catalog.LED_EDITS.items()}
+    common = {(0x3BD5A, 4), (0x3C816, 4), (0x3C9D2, 30), (0x47848, 64), (0x22D96, 54), (0x423A0, 46)}
+    assert places["steps"] == common | {(0x28106, 18), (0x4737A, 16)}
+    assert places["color"] == common | {(0x3C9C2, 4)}
+
+
+def test_no_image_of_the_led_of_0_6_0_is_left():
+    from novalite.firmware import history
+    assert len(history.PAST) == 4
+    assert not {i.result_sha256 for i in catalog.IMAGES.values()} & set(history.PAST)
+    assert not any(e.offset == 0x3C9E8 for edits in catalog.LED_EDITS.values() for e in edits)    # a 0.6.0 edit
 
 
 def test_controller_image_gives_each_combination():

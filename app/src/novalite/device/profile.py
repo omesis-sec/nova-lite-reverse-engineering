@@ -1,7 +1,7 @@
 """The controller's 240-byte profile: what the app reads and changes in it, and the session that carries it by cable.
 
-The app only changes the stick dead zones, the per-button turbo and the turbo speed. Every other byte, the 66 still
-unknown included, goes back exactly as it was read.
+The app only changes the dead zones of the sticks and of the triggers, the per-button turbo and the turbo speed. Every
+other byte, the 66 still unknown included, goes back exactly as it was read.
 Source: re/perfil_controle/RELATORIO.md, perfil.csv and t70a_notas.md (static reading of the V70 firmware; the offsets
 were not yet checked against a profile read from the device).
 """
@@ -15,7 +15,11 @@ SIZE = a5.PROFILE_SIZE
 
 # Inner and outer dead zone of each stick, in percent. Inner: no movement up to it. Outer: the stick reaches full scale
 # at 100 - outer. Certainty: high (0x01E35B4E, 0x01E396D6). Factory: 10 and 6 on both.
-DEADZONES = {"left": (0x10, 0x11), "right": (0x12, 0x13)}
+# The same for each trigger (lt, rt): its travel from floor(inner * 255 / 100) to trunc((100 - outer) * 255 / 100) is
+# stretched linearly to the full scale. Certainty: high (0x01E35B4E, 0x01E3962C, 0x01E34852). Factory: 5 and 5 on both.
+# The firmware checks none of these bytes. The byte before the triggers' (0x09, trigger inversion bits) is not used: its
+# effect was not shown.
+DEADZONES = {"left": (0x10, 0x11), "right": (0x12, 0x13), "lt": (0x0A, 0x0B), "rt": (0x0C, 0x0D)}
 
 # Turbo speed, one for every button: 0, 1 and 2 all give the same nominal 50 ms period. Higher values read a byte past
 # the firmware's table (118 ms), which is not a planned option, so the app does not write them. Certainty: high.
@@ -63,8 +67,17 @@ class Profile:
     def right(self):
         return self.deadzone("right")
 
-    def deadzone(self, stick):
-        inner, outer = DEADZONES[stick]
+    @property
+    def lt(self):
+        return self.deadzone("lt")
+
+    @property
+    def rt(self):
+        return self.deadzone("rt")
+
+    def deadzone(self, analog):
+        """The dead zone of a stick or a trigger (a key of DEADZONES), as the controller has it."""
+        inner, outer = DEADZONES[analog]
         return Deadzone(self.data[inner], self.data[outer])
 
     @property
@@ -77,22 +90,22 @@ class Profile:
     def turbo_speed(self):
         return self.data[TURBO_SPEED]
 
-    def with_changes(self, *, left=None, right=None, turbo=None, turbo_speed=None):
+    def with_changes(self, *, left=None, right=None, lt=None, rt=None, turbo=None, turbo_speed=None):
         """A new profile with these changes and a new CRC.
 
-        left, right: a Deadzone, each value 0 to 100 and inner + outer below 100.
+        left, right (sticks), lt, rt (triggers): a Deadzone, each value 0 to 100 and inner + outer below 100.
         turbo: {button name: on}, for the buttons to change; the others stay as they are.
         turbo_speed: one of TURBO_SPEEDS.
         """
         data = bytearray(self.data)
-        for stick, zone in (("left", left), ("right", right)):
+        for analog, zone in (("left", left), ("right", right), ("lt", lt), ("rt", rt)):
             if zone is None:
                 continue
             if not all(type(v) is int and 0 <= v <= 100 for v in (zone.inner, zone.outer)):
-                raise ProfileError(f"Dead zone of the {stick} stick out of 0..100: {zone}")
+                raise ProfileError(f"Dead zone of {analog} out of 0..100: {zone}")
             if zone.inner + zone.outer >= 100:
-                raise ProfileError(f"Inner + outer dead zone of the {stick} stick must stay below 100: {zone}")
-            data[DEADZONES[stick][0]], data[DEADZONES[stick][1]] = zone.inner, zone.outer
+                raise ProfileError(f"Inner + outer dead zone of {analog} must stay below 100: {zone}")
+            data[DEADZONES[analog][0]], data[DEADZONES[analog][1]] = zone.inner, zone.outer
         if turbo:
             mask = int.from_bytes(data[TURBO_MASK:TURBO_MASK + 4], "big")
             for name, on in turbo.items():

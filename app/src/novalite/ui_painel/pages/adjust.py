@@ -1,4 +1,4 @@
-"""The controller's settings by cable: dead zone of each stick and turbo of each button, in the Controller page.
+"""The controller's settings by cable, in the Controller page: dead zones of the sticks and triggers, turbo of each button.
 
 The profile is read once when the cable appears (the copy "read", which Undo goes back to). Each change is written whole
 (D7), read again and compared. Saving (0E) is a separate action. Everything that talks to the controller runs in a thread of
@@ -25,6 +25,7 @@ READ_FAILED, APPLIED, UNDONE, MISMATCH, NO_ANSWER, SAVED, SAVE_FAILED = (
 WHAT = {READ: "Reading the controller profile", APPLY: "Writing the controller profile",
         UNDO: "Writing the controller profile", SAVE: "Saving the controller profile"}
 STICKS = ("left", "right")
+TRIGGERS = ("lt", "rt")
 TURBO_COLUMN = 64       # the widest name, "LB", and its box
 
 
@@ -178,6 +179,7 @@ class Adjuster(QObject):
 def describe(p):
     """The fields the app changes, for the log."""
     return (f"left {p.left.inner}/{p.left.outer}, right {p.right.inner}/{p.right.outer}, "
+            f"LT {p.lt.inner}/{p.lt.outer}, RT {p.rt.inner}/{p.rt.outer}, "
             f"turbo {','.join(b for b in profile.TURBO_BUTTONS if b in p.turbo) or 'none'}")
 
 
@@ -227,27 +229,21 @@ class AdjustSection(QWidget):
         column = QVBoxLayout(self.editor)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
+        self.zones = {}                 # sticks and triggers: (inner, outer) boxes
+        column.addSpacing(Space.S)
+        column.addWidget(Text(tr("Analógicos")))
+        column.addSpacing(2)
         column.addWidget(Text(tr("Zona morta: até a interna, o movimento do analógico é ignorado; com a externa, ele chega "
                                  "ao máximo antes da borda."), "caption", 2))
-        self.zones = {}
         for stick, name in zip(STICKS, (tr("Analógico esquerdo"), tr("Analógico direito"))):
-            inner, outer = _percent(), _percent()
-            inner.setAccessibleName(tr("{stick}: zona morta interna", stick=name))
-            outer.setAccessibleName(tr("{stick}: zona morta externa", stick=name))
-            for box, other in ((inner, outer), (outer, inner)):     # inner + outer stays below 100
-                box.valueChanged.connect(lambda v, other=other: other.setMaximum(99 - v))
-                box.valueChanged.connect(self._edited)
-            fields = QWidget()
-            row = QHBoxLayout(fields)
-            row.setContentsMargins(0, 0, 0, 0)
-            row.setSpacing(Space.S)
-            row.addWidget(Text(tr("Interna"), tone=2, wrap=False))
-            row.addWidget(inner)
-            row.addSpacing(Space.M)
-            row.addWidget(Text(tr("Externa"), tone=2, wrap=False))
-            row.addWidget(outer)
-            column.addWidget(Row(name, fields))
-            self.zones[stick] = (inner, outer)
+            column.addWidget(self._zone(stick, name))
+        column.addSpacing(Space.M)
+        column.addWidget(Text(tr("Gatilhos")))
+        column.addSpacing(2)
+        column.addWidget(Text(tr("Até a interna, o gatilho não reage; com a externa, ele chega ao máximo antes do fim do "
+                                 "curso."), "caption", 2))
+        for trigger, name in zip(TRIGGERS, ("LT", "RT")):          # as printed on the controller and in the tester
+            column.addWidget(self._zone(trigger, name))
 
         grid = QWidget()
         grid.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)     # the text beside it keeps its room
@@ -287,9 +283,9 @@ class AdjustSection(QWidget):
         column.addSpacing(Space.S)
         self.edit_status = Status()
         column.addWidget(self.edit_status)
-        column.addWidget(Text(tr("Aplicar muda o controle na hora: teste os analógicos acima. Desfazer volta ao que ele tinha "
-                                 "quando o cabo foi ligado. Segurar HOME + START no controle volta aos ajustes de fábrica."),
-                              "caption", 2))
+        column.addWidget(Text(tr("Aplicar muda o controle na hora: teste os analógicos e os gatilhos acima. Desfazer "
+                                 "volta ao que ele tinha quando o cabo foi ligado. Segurar HOME + START no controle volta "
+                                 "aos ajustes de fábrica."), "caption", 2))
         column.addSpacing(Space.S)
         self.save_button = Button(tr("Salvar"), self.adjuster.save, "save")
         column.addWidget(Row(tr("Salvar no controle"), self.save_button,
@@ -299,24 +295,44 @@ class AdjustSection(QWidget):
         self.save_status = Status()
         column.addWidget(self.save_status)
 
+    def _zone(self, analog, name):
+        """The row of one stick or trigger, with its two boxes kept in self.zones."""
+        inner, outer = _percent(), _percent()
+        inner.setAccessibleName(tr("{stick}: zona morta interna", stick=name))
+        outer.setAccessibleName(tr("{stick}: zona morta externa", stick=name))
+        for box, other in ((inner, outer), (outer, inner)):     # inner + outer stays below 100
+            box.valueChanged.connect(lambda v, other=other: other.setMaximum(99 - v))
+            box.valueChanged.connect(self._edited)
+        fields = QWidget()
+        row = QHBoxLayout(fields)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(Space.S)
+        row.addWidget(Text(tr("Interna"), tone=2, wrap=False))
+        row.addWidget(inner)
+        row.addSpacing(Space.M)
+        row.addWidget(Text(tr("Externa"), tone=2, wrap=False))
+        row.addWidget(outer)
+        self.zones[analog] = (inner, outer)
+        return Row(name, fields)
+
     def wanted(self):
         """The profile the controls show, or None before the first reading."""
         current = self.adjuster.current
         if current is None:
             return None
         # Only what differs: a value the controller has outside the app's limits is not sent back unless it was changed.
-        zones = {stick: Deadzone(inner.value(), outer.value()) for stick, (inner, outer) in self.zones.items()}
-        zones = {stick: zone for stick, zone in zones.items() if zone != self._shown.get(stick)}
+        zones = {analog: Deadzone(inner.value(), outer.value()) for analog, (inner, outer) in self.zones.items()}
+        zones = {analog: zone for analog, zone in zones.items() if zone != self._shown.get(analog)}
         turbo = {name: box.isChecked() for name, box in self.turbo.items() if box.isChecked() != (name in current.turbo)}
         return current.with_changes(**zones, turbo=turbo) if zones or turbo else current
 
     def _fill(self, p):
         """The controls show `p`."""
-        for stick, (inner, outer) in self.zones.items():
-            zone = p.deadzone(stick)
+        for analog, (inner, outer) in self.zones.items():
+            zone = p.deadzone(analog)
             first = min(zone.inner, 99)                 # inside the app's limits, if the controller's are not
             second = min(zone.outer, 99 - first)
-            self._shown[stick] = Deadzone(first, second)
+            self._shown[analog] = Deadzone(first, second)
             for box, value, other in ((inner, first, second), (outer, second, first)):
                 box.blockSignals(True)
                 box.setMaximum(99 - other)

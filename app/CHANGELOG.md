@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.7.0 (2026-12-18)
+
+### Added
+
+- With the controller plugged in by cable, the **Battery** page and the tray icon show its level and whether it is
+  charging, and the full charge notice works. Charges by cable go into the history, so the time to a full charge can
+  appear. The page also explains how the estimates are made.
+- By cable, the **Controller** page shows and changes the inner and outer dead zone of LT and RT, like the sticks.
+
+### Changed
+
+- The **Dongle** tab is now **Firmware**: the dongle and the controller side by side, each with its version, its
+  patches and an **Install firmware** button that opens the installer on that device. The controller's patches are the
+  ones this app last wrote to it, since the controller does not report them.
+- The battery LED patch of the controller (v2): in the color mode, the color fades from green to red and the LED only
+  blinks at 10% or less, every 90 s; in the steps mode, it blinks once at 50%, then every 5 min from 25% and every
+  90 s from 10%. In both,
+  the level shown never goes back up during a discharge, so the color no longer flickers between two levels.
+- Closing the window asks whether to exit or keep running in the background, with "Don't ask again". The
+  choice can be changed in **Settings**, under "When closing the window". Minimizing still sends the panel to the tray.
+- The installer shows each device's patches on its first step, says which firmware will be written, and tells you when
+  this app already wrote the same choice (for the dongle, also when it already has it).
+- The READMEs describe the **Firmware** tab, the battery and the trigger dead zones by cable and the LED v2.
+
 ## 0.6.0 (2026-12-14)
 
 ### Added

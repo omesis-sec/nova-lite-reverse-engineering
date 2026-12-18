@@ -14,6 +14,14 @@ from novalite.ui.tokens import Size, Space
 
 from .. import updates
 
+# What the X of the window does, kept in the settings as "close". Minimizing always goes to the tray.
+ASK, QUIT, TRAY = "ask", "quit", "tray"
+
+
+def on_close(settings):
+    value = settings.value("close", ASK)
+    return value if value in (ASK, QUIT, TRAY) else ASK
+
 
 class Startup:
     """The per-user "run at logon" entry."""
@@ -70,6 +78,11 @@ class SettingsPage(Page):
         self.icon.changed.connect(self._set_icon)
         self.box.addWidget(Row(tr("Ícone perto do relógio"), self.icon,
                                tr("Número mostra a porcentagem. Por Bluetooth, 60+ é de 60% a 69%.")))
+        self.closing = Segmented(tr("Ao fechar a janela"), ((tr("Perguntar"), ASK), (tr("Sair"), QUIT),
+                                                            (tr("Segundo plano"), TRAY)), on_close(settings))
+        self.closing.changed.connect(lambda choice: settings.setValue("close", choice))
+        self.box.addWidget(Row(tr("Ao fechar a janela"), self.closing,
+                               tr("Em segundo plano, ele fica perto do relógio, como ao minimizar.")))
         self.autostart = Switch(tr("Iniciar com o Windows"), startup.enabled())
         self.autostart.toggled.connect(self._set_startup)
         self.box.addWidget(Row(tr("Iniciar com o Windows"), self.autostart, tr("Abre só o ícone perto do relógio.")))
@@ -125,6 +138,10 @@ class SettingsPage(Page):
         self.updates.changed.connect(self._show_update)
         self._show_update()
         self._change_alerts()
+
+    def show_close(self):
+        """After the question of the window kept an answer."""
+        self.closing.group.button(self.closing.values.index(on_close(self.settings))).setChecked(True)
 
     def low_level(self):
         return self.alerts.threshold if self.alerts.low_enabled else None

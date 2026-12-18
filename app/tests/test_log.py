@@ -190,7 +190,7 @@ def test_connections_are_logged_once_each(tmp_path, caplog):
     lines = [r.getMessage() for r in caplog.records if r.name == "novalite.ui_painel.app"]
     assert lines == ["Dongle connected (045E:028E, firmware V16, patch patched)", "Controller connected through the dongle",
                      "Controller disconnected", "Dongle removed", "Controller connected by Bluetooth",
-                     "Installer opened", "Installer closed", "Panel closing"]
+                     "Installer opened on the dongle", "Installer closed", "Panel closing"]
 
 
 def test_settings_open_the_log_folder(tmp_path, monkeypatch):
